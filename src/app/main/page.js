@@ -3,6 +3,7 @@ import { BiLineChart } from 'react-icons/bi'
 import { FaRegClock } from 'react-icons/fa'
 import { FiSearch } from 'react-icons/fi'
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { GrDocumentText } from 'react-icons/gr'
 import { MdOutlineArrowForward, MdOutlineColorLens } from 'react-icons/md'
 import { RiLayoutLine, RiRocketLine, RiTeamLine } from 'react-icons/ri'
@@ -21,19 +22,23 @@ import Link from 'next/link'
 function page() {
     return (
         <div className='min-h-screen'>
-            <div className='flex'>
-                <div className='p-5 w-[40%] bg-linear-to-br from-[#2A1B58] to-[#7c3cb0] min-h-screen '>
+            <div className='flex flex-col lg:flex-row'>
+
+                <div className='flex flex-col p-5 w-full lg:w-[40%] bg-linear-to-br from-[#2A1B58] to-[#7c3cb0] lg:min-h-screen'>
                     <h1 className='text-3xl text-white font-bold mt-5'>
                         What happens next?
                     </h1>
-                    <p className='text-gray-400 text-sm mt-3 font-semibold'>Our Al will analyze your idea and generate everything
-                        you need to launch your startup.</p>
-                    <div className='flex'>
+                    <p className='text-gray-400 text-sm mt-3 font-semibold'>
+                        Our Al will analyze your idea and generate everything
+                        you need to launch your startup.
+                    </p>
+
+                    <div className='flex flex-1'>
                         <div className='flex flex-col gap-3 ml-5 pt-9 w-[9%]'>
                             <p className='bg-[#493272] p-3 rounded-lg w-10 text-[#25d2be] text-md font-bold'>
                                 <FiSearch />
                             </p>
-                            <div className='bg-[#493272] p-3 rounded-lg w-10  text-[#25d2be] text-md font-bold'>
+                            <div className='bg-[#493272] p-3 rounded-lg w-10 text-[#25d2be] text-md font-bold'>
                                 <GrDocumentText />
                             </div>
                             <div className='bg-[#493272] p-3 rounded-lg w-10 text-[#25d2be] text-md font-bold'>
@@ -52,6 +57,7 @@ function page() {
                                 <RiRocketLine />
                             </div>
                         </div>
+
                         <div className='w-[91%] flex flex-col gap-2.5 ml-2 text-white pt-9'>
                             <div>
                                 <div className='flex justify-between'>
@@ -104,88 +110,147 @@ function page() {
                             </div>
                         </div>
                     </div>
-                    <div className='flex gap-2 items-center mt-100'>
+
+                    <div className='flex gap-2 items-center mt-8 pb-2'>
                         <div className='text-[#25d2be]'><FaRegClock /></div>
                         <div className='text-gray-400 font-semibold text-sm'>Estimated time: 2-3 minutes</div>
                     </div>
                 </div>
-                <div className='p-5 mt-4 w-[60%] min-h-screen'>
+
+                <div className='p-5 mt-4 w-full lg:w-[60%] min-h-screen'>
                     <h1 className='font-bold text-3xl'>Tell Us About your Startup Idea</h1>
-                    <p className='text-sm font-semibold text-gray-500 mt-3'>Share your vision and we'll help you build a complete business plan</p>
-                    <div className='bg-white rounded-2xl p-4'>
-                        <div className='font-bold '>Startup Idea Name</div>
-                        <div className='mt-1'>
-                            <Input className="h-6 bg-gray-100 rounded-4xl flex items-center font-semibold " type='text' placeholder='e.g., EcoDelivery - Sustainable Food Delivery' />
+                    <p className='text-sm font-semibold text-gray-500 mt-3'>
+                        Share your vision and we'll help you build a complete business plan
+                    </p>
+
+                    <div className='bg-white rounded-2xl p-4 mt-4'>
+                        <div className='font-bold'>Startup Idea Name</div>
+                        <div className='mt-2'>
+                            <Input
+                                className="h-10 bg-gray-100 rounded-full font-semibold px-4"
+                                type='text'
+                                placeholder='e.g., EcoDelivery - Sustainable Food Delivery'
+                            />
                         </div>
                     </div>
+
                     <div className='bg-white rounded-2xl p-4 my-4'>
-                        <div className='font-bold '>Idea Description</div>
-                        <div className='mt-1'>
-                            <Input className="h-25 bg-gray-50 rounded-xl font-semibold " type='text' placeholder='Describe your startup idea, the problem it solves, and who it helps...' />
+                        <div className='font-bold'>Idea Description</div>
+                        <div className='mt-2'>
+                            <Textarea
+                                className="min-h-[100px] bg-gray-50 rounded-xl font-semibold resize-none"
+                                placeholder='Describe your startup idea, the problem it solves, and who it helps...'
+                            />
                         </div>
                     </div>
+
+                    {/* Industry */}
                     <div className='bg-white rounded-2xl p-4 my-4'>
-                        <div className='font-bold '>Industry</div>
-                        <div className='mt-1'>
+                        <div className='font-bold'>Industry</div>
+                        <div className='mt-2'>
                             <Select>
-                                <SelectTrigger className=" rounded-2xl w-full max-w-48">
+                                <SelectTrigger className="rounded-2xl w-full sm:max-w-xs">
                                     <SelectValue className='font-bold' placeholder="Select an industry" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
-                                        <SelectLabel>Fruits</SelectLabel>
-                                        <SelectItem value="apple">Apple</SelectItem>
-                                        <SelectItem value="banana">Banana</SelectItem>
-                                        <SelectItem value="blueberry">Blueberry</SelectItem>
-                                        <SelectItem value="grapes">Grapes</SelectItem>
-                                        <SelectItem value="pineapple">Pineapple</SelectItem>
+                                        <SelectLabel>Industries</SelectLabel>
+                                        <SelectItem value="technology">Technology</SelectItem>
+                                        <SelectItem value="healthcare">Healthcare</SelectItem>
+                                        <SelectItem value="finance">Finance</SelectItem>
+                                        <SelectItem value="ecommerce">E-Commerce</SelectItem>
+                                        <SelectItem value="education">Education</SelectItem>
+                                        <SelectItem value="food">Food & Beverage</SelectItem>
+                                        <SelectItem value="logistics">Logistics</SelectItem>
+                                        <SelectItem value="real-estate">Real Estate</SelectItem>
+                                        <SelectItem value="other">Other</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
+
                     <div className='bg-white rounded-2xl p-4 my-4'>
-                        <div className='font-bold '>Target Market</div>
-                        <div className='mt-1'>
-                            <Input className="h-25 bg-gray-50 rounded-xl font-semibold " type='text' placeholder='Describe your startup idea, the problem it solves, and who it helps...' />
+                        <div className='font-bold'>Target Market</div>
+                        <div className='mt-2'>
+                            <Textarea
+                                className="min-h-[100px] bg-gray-50 rounded-xl font-semibold resize-none"
+                                placeholder='Describe your target audience, their pain points, and market size...'
+                            />
                         </div>
                     </div>
+
                     <div className='bg-white rounded-2xl p-4 my-4'>
-                        <div className='font-bold '>Budget Range</div>
-                        <div className='mt-1 grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 font-semibold'>
-                            <div className='rounded-2xl bg-white border p-7 flex items-center justify-center'>Under $10k</div>
-                            <div className='rounded-2xl bg-white border p-7 flex items-center justify-center'>$10k - $50K</div>
-                            <div className='rounded-2xl bg-white border p-7 flex items-center justify-center'>$50K - $100k</div>
-                            <div className='rounded-2xl bg-white border p-7 flex items-center justify-center'>Over $100k</div>
+                        <div className='font-bold'>Budget Range</div>
+                        <div className='mt-2 grid grid-cols-2 lg:grid-cols-4 gap-3 font-semibold'>
+                            <button
+                                type='button'
+                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                            >
+                                Under $10k
+                            </button>
+                            <button
+                                type='button'
+                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                            >
+                                $10k – $50k
+                            </button>
+                            <button
+                                type='button'
+                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                            >
+                                $50k – $100k
+                            </button>
+                            <button
+                                type='button'
+                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                            >
+                                Over $100k
+                            </button>
                         </div>
                     </div>
+
                     <div className='bg-white rounded-2xl p-4 my-4'>
-                        <div className='font-bold '>Country</div>
-                        <div className='mt-1'>
+                        <div className='font-bold'>Country</div>
+                        <div className='mt-2'>
                             <Select>
-                                <SelectTrigger className=" rounded-2xl w-full max-w-48">
+                                <SelectTrigger className="rounded-2xl w-full sm:max-w-xs">
                                     <SelectValue className='font-bold' placeholder="Select a country" />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
-                                        <SelectLabel>Fruits</SelectLabel>
-                                        <SelectItem value="apple">Apple</SelectItem>
-                                        <SelectItem value="banana">Banana</SelectItem>
-                                        <SelectItem value="blueberry">Blueberry</SelectItem>
-                                        <SelectItem value="grapes">Grapes</SelectItem>
-                                        <SelectItem value="pineapple">Pineapple</SelectItem>
+                                        <SelectLabel>Countries</SelectLabel>
+                                        <SelectItem value="us">United States</SelectItem>
+                                        <SelectItem value="uk">United Kingdom</SelectItem>
+                                        <SelectItem value="ca">Canada</SelectItem>
+                                        <SelectItem value="au">Australia</SelectItem>
+                                        <SelectItem value="ae">United Arab Emirates</SelectItem>
+                                        <SelectItem value="pk">Pakistan</SelectItem>
+                                        <SelectItem value="in">India</SelectItem>
+                                        <SelectItem value="other">Other</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
-                            </Select>                                                </div>
+                            </Select>
+                        </div>
                     </div>
-                    <Link href="/processing" className='flex justify-between items-center p-5 shadow-lg bg-white w-full'>
-                        <div className='text-sm'>Save as draft</div>
-                        <div className='rounded-xl py-3.5 px-8 bg-linear-to-br from-[#15ccbd] to-[#17b7d0] flex gap-2 items-center text-white font-semiboldbold'>
+
+                    <Link
+                        href="/processing"
+                        className='flex justify-between items-center p-5 shadow-lg bg-white w-full rounded-2xl mt-4'
+                    >
+                        <div className='text-sm text-gray-500 hover:text-gray-700 transition-colors cursor-pointer'>
+                            Save as draft
+                        </div>
+                        <button
+                            type='button'
+                            className='rounded-xl py-3.5 px-6 sm:px-8 bg-linear-to-br from-[#15ccbd] to-[#17b7d0] flex gap-2 items-center text-white font-semibold hover:opacity-90 active:opacity-80 transition-opacity cursor-pointer'
+                        >
                             <p>Build My Business</p>
                             <p><MdOutlineArrowForward /></p>
-                        </div>
+                        </button>
                     </Link>
                 </div>
+
             </div>
         </div>
     )

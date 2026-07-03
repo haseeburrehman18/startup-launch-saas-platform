@@ -515,6 +515,8 @@ export default function LoginPage() {
 
   function handleSubmit(e) {
     e.preventDefault()
+    console.log({email,password})
+    
     if (loading || success) return
     setLoading(true)
     // Replace with real auth logic

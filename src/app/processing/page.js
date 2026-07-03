@@ -73,7 +73,7 @@ function Page() {
             ${completed
                         ? "bg-green-400 text-white animate-pulse shadow-[0_0_35px_#0FD772]"
                         : active
-                          ? "bg-cyan-400 text-white shadow-[0_0_35px_#22d3ee] animate-pulse ring-1  ring-offset-2"
+                          ? "bg-cyan-400 text-white shadow-[0_0_35px_#22d3ee] animate-pulse ring-3  ring-offset-2"
                           : "bg-[#614986] text-gray-300"
                       }
           `}
@@ -119,15 +119,52 @@ function Page() {
       </div>
 
       <div className=" flex flex-col justify-center items-center p-4">
-        <div className="relative flex justify-center items-center m-2">
+<div className="relative flex items-center justify-center w-52 h-52">
 
-          <div className="absolute w-32 h-32 rounded-full border-2 bg-transparent border-[#0EB0BD] animate-ping"></div>
-          <div className="w-32 h-32 bg-[#0EB0BD] flex items-center justify-center rounded-full animate-pulse"></div>
-          <img
-            src={"/images/l.png"}
-            className="h-38  z-40 absolute  object-cover"
-          />
-        </div>
+  {/* Background Glow */}
+  <div className="absolute w-32 h-32 rounded-full bg-cyan-400/30 blur-[45px] animate-glow"></div>
+
+  {/* Outer Ring */}
+  <div className="absolute w-48 h-48 rounded-full border border-cyan-400/30 animate-spin-slow"></div>
+
+  {/* Inner Ring */}
+  <div className="absolute w-44 h-44 rounded-full border-2 border-cyan-400 shadow-[0_0_25px_rgba(14,176,189,.5)]"></div>
+
+  {/* Orbit 1 */}
+  <div className="absolute w-48 h-48 animate-spin">
+    <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_15px_#0EB0BD]"></div>
+  </div>
+
+  {/* Orbit 2 */}
+  <div className="absolute w-48 h-48 animate-spin-reverse">
+    <div className="absolute bottom-5 left-3 w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_15px_#0EB0BD]"></div>
+  </div>
+
+  {/* Orbit 3 */}
+  <div className="absolute w-48 h-48 animate-spin">
+    <div className="absolute right-5 top-10 w-3 h-3 rounded-full bg-cyan-300 shadow-[0_0_20px_#0EB0BD]"></div>
+  </div>
+
+  {/* Orbit 4 */}
+  <div className="absolute w-44 h-44 animate-spin-reverse">
+    <div className="absolute bottom-2 right-12 w-1.5 h-1.5 rounded-full bg-cyan-200 shadow-[0_0_12px_#0EB0BD]"></div>
+  </div>
+
+  {/* Shine */}
+  <div className="absolute w-28 h-28 rounded-full overflow-hidden">
+    <div className="shine"></div>
+  </div>
+
+  {/* Logo */}
+  <div className="relative z-20 animate-float">
+    <img
+      src="/images/logo.png"
+      alt="logo"
+      className="h-24 object-contain drop-shadow-[0_0_25px_#0EB0BD]"
+    />
+  </div>
+
+</div>
 
         <h1 className="font-bold text-white text-5xl pt-8 mb-4">
           Building Your Business...

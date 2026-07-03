@@ -6,7 +6,7 @@ function Footer() {
             <div className='grid sm:grid-cols-1 md:grid-cols-4 lg:grid-cols-4 gap-3'>
                 <div>
                     <div className='flex items-center gap-2'>
-                        <img className='w-1/7' src={"/images/l.png"}></img>
+                        <img className='w-1/7' src={"/images/logo.png"}></img>
                         <h1 className='font-bold'>Xorvia</h1>
 
                     </div>

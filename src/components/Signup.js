@@ -772,7 +772,7 @@ export default function SignupPage() {
           {!success && (
             <p className="xv-footer">
               Already have an account?{" "}
-              <a href="/auth/login">Sign in</a>
+              <a href="/auth/Login">Sign in</a>
             </p>
           )}
 
