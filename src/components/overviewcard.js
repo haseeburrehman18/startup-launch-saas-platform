@@ -19,5 +19,4 @@ function Overviewcard({icon,status,percentage,description,bgcolor,color}) {
         </div>
   )
 }
-
 export default Overviewcard

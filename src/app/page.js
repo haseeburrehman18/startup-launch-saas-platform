@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import * as THREE from 'three';
+import Footer from '../components/footer';
 
 /* ════════════════════════════════════════════════════════════
    XORVIA — Build your entire startup from just an idea.
@@ -390,20 +391,20 @@ export default function Page() {
       <header
         className={`fixed top-0 left-0 w-full z-[100] flex items-center justify-between transition-all duration-[400ms] ease-[ease] ${
           navScrolled
-            ? 'bg-[#08080c]/[0.85] backdrop-blur-[20px] border-b border-[#4a6cf7]/25 py-[0.9rem] px-8 max-[768px]:px-[1.4rem]'
-            : 'py-[1.3rem] px-8 max-[768px]:py-4 max-[768px]:px-[1.4rem]'
+            ? 'bg-[#08080c]/[0.85] backdrop-blur-[20px] border-b border-[#4a6cf7]/25 py-[0.9rem] px-8 max-[768px]:px-4 max-[480px]:px-3'
+            : 'py-[1.3rem] px-8 max-[768px]:py-3 max-[768px]:px-4 max-[480px]:py-2 max-[480px]:px-3'
         }`}
       >
         <a
           href="#top"
-          className="flex items-center gap-[0.6rem] font-[Sora,sans-serif] font-semibold text-[1.4rem] tracking-[-0.01em] text-[#f4f2f8]"
+          className="flex items-center gap-[0.4rem] font-[Sora,sans-serif] font-semibold text-[1.4rem] tracking-[-0.01em] text-[#f4f2f8] max-[480px]:text-[1.1rem] max-[480px]:gap-[0.3rem]"
         >
           <img
             src={'/images/logo.png'}
             alt="Xorvia"
-            className="w-[30px] h-[30px] object-contain [filter:drop-shadow(0_0_8px_rgba(124,108,255,0.5))]"
+            className="w-[30px] h-[30px] object-contain [filter:drop-shadow(0_0_8px_rgba(124,108,255,0.5))] max-[480px]:w-[24px] max-[480px]:h-[24px]"
           />
-          <span>Xorvia</span>
+          <span className="max-[480px]:hidden">Xorvia</span>
         </a>
         <nav
           className="flex gap-8 max-[768px]:hidden"
@@ -452,7 +453,7 @@ export default function Page() {
 
       {/* mobile menu */}
       <div
-        className={`fixed inset-0 z-[200] bg-[#08080c]/[0.97] backdrop-blur-[8px] flex flex-col items-center justify-center gap-[1.6rem] transition-transform duration-[450ms] ease-[ease] ${
+        className={`fixed inset-0 z-[200] bg-[#08080c]/[0.97] backdrop-blur-[8px] flex flex-col items-center justify-center gap-[1.6rem] transition-transform duration-[450ms] ease-[ease] overflow-y-auto pt-20 pb-8 max-[480px]:gap-[1.2rem] max-[480px]:pt-16 ${
           menuOpen
             ? 'translate-x-0 visible'
             : 'translate-x-full invisible'
@@ -462,7 +463,7 @@ export default function Page() {
         aria-hidden={!menuOpen}
       >
         <button
-          className="absolute top-6 right-8 bg-none border-none text-[#f4f2f8] text-[2.5rem] cursor-pointer leading-none"
+          className="absolute top-4 right-6 bg-none border-none text-[#f4f2f8] text-[2rem] cursor-pointer leading-none max-[480px]:top-3 max-[480px]:right-4 max-[480px]:text-[1.8rem]"
           aria-label="Close menu"
           onClick={() => setMenuOpen(false)}
         >
@@ -478,14 +479,14 @@ export default function Page() {
             key={href}
             href={href}
             onClick={() => setMenuOpen(false)}
-            className="font-[Sora,sans-serif] text-[1.5rem] text-[#f4f2f8]"
+            className="font-[Sora,sans-serif] text-[1.5rem] text-[#f4f2f8] max-[480px]:text-[1.2rem]"
           >
             {label}
           </a>
         ))}
         <a
           href="/auth/Signup"
-          className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)]"
+          className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
           onClick={() => setMenuOpen(false)}
         >
           Start free
@@ -494,7 +495,7 @@ export default function Page() {
 
       <main id="top">
         {/* ───────── HERO ───────── */}
-        <section className="relative min-h-screen flex flex-col items-center justify-start bg-[#08080c] overflow-hidden pb-16">
+        <section className="relative min-h-screen flex flex-col items-center justify-start bg-[#08080c] overflow-hidden pb-16 max-[768px]:pb-12 max-[480px]:pb-8">
           <div className="orb orb-a absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%]" />
           <div className="orb orb-b absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[360px] h-[360px] [background:radial-gradient(circle,#9d6cff,transparent_70%)] bottom-[-15%] right-[-8%]" />
           <div className="orb orb-c absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,#2d1b69,transparent_70%)] top-[40%] right-[20%]" />
@@ -507,23 +508,23 @@ export default function Page() {
           )}
 
           <div
-            className="relative z-[2] text-center flex flex-col items-center gap-[1.3rem] mt-[52vh] px-6 max-w-[680px] max-[768px]:mt-[46vh] max-[420px]:mt-[42vh]"
+            className="relative z-[2] text-center flex flex-col items-center gap-[1.3rem] mt-[44vh] px-6 max-w-[680px] max-[768px]:mt-[34vh] max-[768px]:px-5 max-[480px]:mt-[28vh] max-[480px]:px-4 max-[480px]:gap-[1rem]"
             ref={heroContentRef}
           >
             <span
-              className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8]"
+              className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]"
               data-hero
             >
               FROM IDEA TO LAUNCH-READY
             </span>
             <h1
-              className="font-[Sora,sans-serif] font-light text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.15] tracking-[-0.02em] text-[#f4f2f8]"
+              className="font-[Sora,sans-serif] font-light text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.15] tracking-[-0.02em] text-[#f4f2f8] max-[480px]:text-[1.8rem]"
               data-hero
             >
               Build your entire startup from just an idea.
             </h1>
             <p
-              className="max-w-[560px] text-[clamp(0.95rem,1.6vw,1.1rem)] leading-[1.7] text-[#f4f2f8]/[0.66]"
+              className="max-w-[560px] text-[clamp(0.95rem,1.6vw,1.1rem)] leading-[1.7] text-[#f4f2f8]/[0.66] max-[480px]:text-[0.9rem]"
               data-hero
             >
               Describe your vision once. Xorvia generates your market research,
@@ -531,24 +532,24 @@ export default function Page() {
               everything you need to go live.
             </p>
             <div
-              className="flex gap-4 flex-wrap justify-center mt-[0.4rem] max-[768px]:flex-col max-[768px]:w-full max-[768px]:max-w-[320px]"
+              className="flex gap-4 flex-wrap justify-center mt-[0.4rem] max-[768px]:flex-col max-[768px]:w-full max-[768px]:max-w-[320px] max-[480px]:gap-3 max-[480px]:mt-[0.2rem]"
               data-hero
             >
               <a
                 href="/main"
-                className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[768px]:w-full"
+                className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
               >
                 Build my startup
               </a>
               <a
                 href="#how"
-                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full"
+                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
               >
                 See how it works →
               </a>
             </div>
             <p
-              className="font-mono text-[0.72rem] tracking-[0.12em] text-[#f4f2f8]/[0.45] mt-[0.2rem]"
+              className="font-mono text-[0.72rem] tracking-[0.12em] text-[#f4f2f8]/[0.45] mt-[0.2rem] max-[480px]:text-[0.65rem]"
               data-hero
             >
               Free to start · No card required · Ready in 2–3 minutes
@@ -558,19 +559,19 @@ export default function Page() {
 
         {/* ───────── HOW IT WORKS ───────── */}
         <section
-          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20"
+          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20 max-[480px]:py-16"
           id="how"
         >
-          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[768px]:mb-10">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8]">
+          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
               HOW IT WORKS
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem]">
+            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Three steps to a launch-ready business.
             </h2>
           </div>
           <div
-            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-3 gap-6 max-[900px]:grid-cols-1 max-[900px]:max-w-[520px] max-[768px]:px-[1.4rem]"
+            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-3 gap-6 max-[900px]:grid-cols-1 max-[900px]:max-w-[520px] max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[480px]:gap-4"
             data-stagger
           >
             {[
@@ -591,17 +592,17 @@ export default function Page() {
               },
             ].map((s) => (
               <article
-                className="group p-[2.2rem] border border-white/[0.08] rounded-2xl bg-white/[0.04] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/40 hover:-translate-y-1"
+                className="group p-[2.2rem] border border-white/[0.08] rounded-2xl bg-white/[0.04] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/40 hover:-translate-y-1 max-[480px]:p-[1.6rem]"
                 data-item
                 key={s.n}
               >
-                <span className="font-mono text-[1rem] text-[#4a6cf7] tracking-[0.1em]">
+                <span className="font-mono text-[1rem] text-[#4a6cf7] tracking-[0.1em] max-[480px]:text-[0.9rem]">
                   {s.n}
                 </span>
-                <h3 className="font-[Inter,sans-serif] font-semibold text-[1.2rem] mt-4 mb-[0.6rem]">
+                <h3 className="font-[Inter,sans-serif] font-semibold text-[1.2rem] mt-4 mb-[0.6rem] max-[480px]:text-[1rem] max-[480px]:mt-3">
                   {s.t}
                 </h3>
-                <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72]">
+                <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-[480px]:text-[0.9rem]">
                   {s.b}
                 </p>
               </article>
@@ -611,38 +612,38 @@ export default function Page() {
 
         {/* ───────── WHAT YOU GET (8 deliverables) ───────── */}
         <section
-          className="py-28 relative overflow-hidden max-[768px]:py-20"
+          className="py-28 relative overflow-hidden max-[768px]:py-20 max-[480px]:py-16"
           id="delivers"
         >
-          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[768px]:mb-10">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8]">
+          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
               EVERYTHING IN ONE PLACE
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem]">
+            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               One idea in. A whole company out.
             </h2>
-            <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-w-[560px] mx-auto mt-4">
+            <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
               Xorvia generates eight complete deliverables, each ready to use
               or export — no consultants, no blank pages.
             </p>
           </div>
           <div
-            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-4 gap-[1.2rem] max-[1100px]:grid-cols-2 max-[768px]:grid-cols-1 max-[768px]:px-[1.4rem]"
+            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-4 gap-[1.2rem] max-[1100px]:grid-cols-2 max-[768px]:grid-cols-1 max-[480px]:grid-cols-1 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[480px]:gap-3"
             data-stagger
           >
             {DELIVERABLES.map((d) => (
               <article
-                className="deliver p-[1.8rem] border border-white/[0.08] rounded-[14px] bg-white/[0.04] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/50 hover:-translate-y-1"
+                className="deliver p-[1.8rem] border border-white/[0.08] rounded-[14px] bg-white/[0.04] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/50 hover:-translate-y-1 max-[480px]:p-[1.4rem]"
                 data-item
                 key={d.t}
               >
-                <span className="inline-flex text-[#4a6cf7] mb-[0.9rem] [&_svg]:w-[26px] [&_svg]:h-[26px]">
+                <span className="inline-flex text-[#4a6cf7] mb-[0.9rem] [&_svg]:w-[26px] [&_svg]:h-[26px] max-[480px]:mb-[0.6rem] max-[480px]:[&_svg]:w-[22px] max-[480px]:[&_svg]:h-[22px]">
                   {d.icon}
                 </span>
-                <h3 className="font-[Inter,sans-serif] font-semibold text-[1.05rem] mb-[0.4rem]">
+                <h3 className="font-[Inter,sans-serif] font-semibold text-[1.05rem] mb-[0.4rem] max-[480px]:text-[0.95rem]">
                   {d.t}
                 </h3>
-                <p className="text-[0.9rem] leading-[1.6] text-[#f4f2f8]/[0.62]">
+                <p className="text-[0.9rem] leading-[1.6] text-[#f4f2f8]/[0.62] max-[480px]:text-[0.8rem]">
                   {d.b}
                 </p>
               </article>
@@ -651,12 +652,12 @@ export default function Page() {
         </section>
 
         {/* ───────── PULL QUOTE ───────── */}
-        <section className="py-28 relative overflow-hidden min-h-[80vh] flex items-center justify-center bg-[#08080c] max-[768px]:py-20">
-          <div className="orb orb-a absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%]" />
-          <div className="orb orb-c absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,#2d1b69,transparent_70%)] top-[40%] right-[20%]" />
-          <div className="relative z-[2] text-center max-w-[880px] px-6 flex flex-col items-center gap-[1.6rem]">
+        <section className="py-28 relative overflow-hidden min-h-[80vh] flex items-center justify-center bg-[#08080c] max-[768px]:py-20 max-[768px]:min-h-auto max-[480px]:py-16">
+          <div className="orb orb-a absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%] max-[768px]:w-[300px] max-[768px]:h-[300px] max-[480px]:blur-[60px]" />
+          <div className="orb orb-c absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,#2d1b69,transparent_70%)] top-[40%] right-[20%] max-[768px]:w-[250px] max-[768px]:h-[250px] max-[480px]:blur-[60px]" />
+          <div className="relative z-[2] text-center max-w-[880px] px-6 flex flex-col items-center gap-[1.6rem] max-[480px]:px-4 max-[480px]:gap-[1.2rem]">
             <blockquote
-              className="font-[Sora,sans-serif] font-light italic text-[clamp(1.8rem,4.5vw,3.8rem)] leading-[1.18] tracking-[-0.02em] text-[#f4f2f8]"
+              className="font-[Sora,sans-serif] font-light italic text-[clamp(1.8rem,4.5vw,3.8rem)] leading-[1.18] tracking-[-0.02em] text-[#f4f2f8] max-[480px]:text-[1.6rem]"
               data-words
             >
               {splitWords('Most startups die from a blank page. Xorvia fills it.')}
@@ -670,19 +671,19 @@ export default function Page() {
 
         {/* ───────── WHY XORVIA (6 tiles) ───────── */}
         <section
-          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20"
+          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20 max-[480px]:py-16"
           id="why"
         >
-          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[768px]:mb-10">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8]">
+          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
               WHY XORVIA
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem]">
+            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Six reasons founders start here.
             </h2>
           </div>
           <div
-            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-3 gap-[1.2rem] max-[900px]:grid-cols-2 max-[768px]:grid-cols-1 max-[768px]:px-[1.4rem]"
+            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-3 gap-[1.2rem] max-[900px]:grid-cols-2 max-[768px]:grid-cols-1 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[480px]:gap-3"
             data-stagger
           >
             {[
@@ -694,14 +695,14 @@ export default function Page() {
               ['A ROADMAP TO LAUNCH', 'A day-by-day plan with a pre-launch checklist so nothing slips through the cracks.'],
             ].map(([k, v]) => (
               <article
-                className="border border-white/[0.08] rounded-xl p-8 transition-[border-color] duration-300 hover:border-[#7c6cff]/40"
+                className="border border-white/[0.08] rounded-xl p-8 transition-[border-color] duration-300 hover:border-[#7c6cff]/40 max-[480px]:p-[1.4rem]"
                 data-item
                 key={k}
               >
-                <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#4a6cf7] block mb-[0.8rem]">
+                <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#4a6cf7] block mb-[0.8rem] max-[480px]:text-[0.65rem] max-[480px]:mb-[0.6rem]">
                   {k}
                 </span>
-                <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72]">
+                <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-[480px]:text-[0.9rem]">
                   {v}
                 </p>
               </article>
@@ -711,27 +712,27 @@ export default function Page() {
 
         {/* ───────── PRICING ───────── */}
         <section
-          className="py-28 relative overflow-hidden max-[768px]:py-20"
+          className="py-28 relative overflow-hidden max-[768px]:py-20 max-[480px]:py-16"
           id="pricing"
         >
-          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[768px]:mb-10">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8]">
+          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
               SIMPLE, TRANSPARENT PRICING
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem]">
+            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Choose the plan that fits your journey.
             </h2>
-            <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-w-[560px] mx-auto mt-4">
+            <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
               No hidden fees. Cancel anytime.
             </p>
           </div>
           <div
-            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-3 gap-6 items-stretch max-[900px]:grid-cols-1 max-[900px]:max-w-[460px] max-[768px]:px-[1.4rem]"
+            className="max-w-[1200px] mx-auto px-8 w-full grid grid-cols-3 gap-6 items-stretch max-[900px]:grid-cols-1 max-[900px]:max-w-[460px] max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[480px]:gap-4"
             data-stagger
           >
             {PLANS.map((p) => (
               <article
-                className={`relative flex flex-col p-[2.4rem_2rem] border rounded-[18px] ${
+                className={`relative flex flex-col p-[2.4rem_2rem] border rounded-[18px] max-[480px]:p-[1.8rem_1.4rem] ${
                   p.featured
                     ? 'border-[#4a6cf7]/60 bg-[#4a6cf7]/[0.06] shadow-[0_16px_50px_rgba(74,108,247,0.18)] max-[900px]:order-[-1]'
                     : 'border-white/10 bg-white/[0.04]'
@@ -740,27 +741,27 @@ export default function Page() {
                 key={p.name}
               >
                 {p.featured && (
-                  <span className="absolute top-[-0.8rem] left-1/2 -translate-x-1/2 bg-[#4a6cf7] text-white font-mono text-[0.62rem] tracking-[0.16em] uppercase py-[0.35rem] px-[0.9rem] rounded-full whitespace-nowrap">
+                  <span className="absolute top-[-0.8rem] left-1/2 -translate-x-1/2 bg-[#4a6cf7] text-white font-mono text-[0.62rem] tracking-[0.16em] uppercase py-[0.35rem] px-[0.9rem] rounded-full whitespace-nowrap max-[480px]:text-[0.55rem] max-[480px]:py-[0.3rem] max-[480px]:px-[0.7rem]">
                     Most popular
                   </span>
                 )}
-                <h3 className="font-[Sora,sans-serif] font-semibold text-[1.3rem]">
+                <h3 className="font-[Sora,sans-serif] font-semibold text-[1.3rem] max-[480px]:text-[1.1rem]">
                   {p.name}
                 </h3>
-                <p className="text-[0.88rem] text-[#f4f2f8]/60 mt-[0.4rem] mb-[1.2rem] min-h-[2.4em]">
+                <p className="text-[0.88rem] text-[#f4f2f8]/60 mt-[0.4rem] mb-[1.2rem] min-h-[2.4em] max-[480px]:text-[0.8rem] max-[480px]:mb-[1rem]">
                   {p.desc}
                 </p>
-                <div className="flex items-baseline gap-[0.3rem] mb-[1.4rem]">
-                  <span className="font-[Sora,sans-serif] font-semibold text-[2.6rem] text-[#f4f2f8]">
+                <div className="flex items-baseline gap-[0.3rem] mb-[1.4rem] max-[480px]:mb-[1rem]">
+                  <span className="font-[Sora,sans-serif] font-semibold text-[2.6rem] text-[#f4f2f8] max-[480px]:text-[2rem]">
                     {p.price}
                   </span>
-                  <span className="text-[0.85rem] text-[#f4f2f8]/50">
+                  <span className="text-[0.85rem] text-[#f4f2f8]/50 max-[480px]:text-[0.75rem]">
                     /month
                   </span>
                 </div>
                 <a
                   href="#"
-                  className={`btn inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border relative overflow-hidden whitespace-nowrap w-full mb-[1.6rem] ${
+                  className={`btn inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border relative overflow-hidden whitespace-nowrap w-full mb-[1.6rem] max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem] max-[480px]:mb-[1.2rem] ${
                     p.featured
                       ? 'btn-fill border-transparent text-white bg-[#4a6cf7] shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)]'
                       : 'btn-ghost border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08]'
@@ -768,11 +769,11 @@ export default function Page() {
                 >
                   {p.cta}
                 </a>
-                <ul className="list-none flex flex-col gap-[0.7rem]">
+                <ul className="list-none flex flex-col gap-[0.7rem] max-[480px]:gap-[0.5rem]">
                   {p.feats.map((f) => (
                     <li
                       key={f}
-                      className="flex items-start gap-[0.6rem] text-[0.9rem] text-[#f4f2f8]/[0.78] leading-[1.4]"
+                      className="flex items-start gap-[0.6rem] text-[0.9rem] text-[#f4f2f8]/[0.78] leading-[1.4] max-[480px]:text-[0.8rem] max-[480px]:gap-[0.5rem]"
                     >
                       <span className="text-[#4a6cf7] font-semibold shrink-0">
                         ✓
@@ -788,37 +789,37 @@ export default function Page() {
 
         {/* ───────── FAQ ───────── */}
         <section
-          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20"
+          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20 max-[480px]:py-16"
           id="faq"
         >
-          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[768px]:mb-10">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8]">
+          <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
               QUESTIONS
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem]">
+            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Frequently asked.
             </h2>
           </div>
           <div
-            className="max-w-[760px] mx-auto px-8 w-full flex flex-col gap-[0.8rem] max-[768px]:px-[1.4rem]"
+            className="max-w-[760px] mx-auto px-8 w-full flex flex-col gap-[0.8rem] max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[480px]:gap-[0.6rem]"
             data-stagger
           >
             {FAQS.map((f) => (
               <details
-                className="faq group border border-white/[0.08] rounded-xl px-[1.4rem] bg-white/[0.04] transition-[border-color] duration-300 open:border-[#7c6cff]/40"
+                className="faq group border border-white/[0.08] rounded-xl px-[1.4rem] bg-white/[0.04] transition-[border-color] duration-300 open:border-[#7c6cff]/40 max-[480px]:px-3"
                 data-item
                 key={f.q}
               >
-                <summary className="faq-q flex items-center justify-between gap-4 cursor-pointer list-none py-[1.2rem] font-[Inter,sans-serif] font-semibold text-[1rem] text-[#f4f2f8] [&::-webkit-details-marker]:hidden">
+                <summary className="faq-q flex items-center justify-between gap-4 cursor-pointer list-none py-[1.2rem] font-[Inter,sans-serif] font-semibold text-[1rem] text-[#f4f2f8] [&::-webkit-details-marker]:hidden max-[480px]:py-[0.9rem] max-[480px]:text-[0.9rem] max-[480px]:gap-3">
                   {f.q}
                   <span
-                    className="text-[#4a6cf7] text-[1.4rem] leading-none transition-transform duration-300 shrink-0 group-open:rotate-45"
+                    className="text-[#4a6cf7] text-[1.4rem] leading-none transition-transform duration-300 shrink-0 group-open:rotate-45 max-[480px]:text-[1.2rem]"
                     aria-hidden="true"
                   >
                     +
                   </span>
                 </summary>
-                <p className="pt-0 pb-[1.3rem] text-[0.95rem] leading-[1.75] text-[#f4f2f8]/[0.72]">
+                <p className="pt-0 pb-[1.3rem] text-[0.95rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-[480px]:pb-[1rem] max-[480px]:text-[0.85rem]">
                   {f.a}
                 </p>
               </details>
@@ -827,9 +828,9 @@ export default function Page() {
         </section>
 
         {/* ───────── SOCIAL PROOF ───────── */}
-        <section className="py-28 relative overflow-hidden text-center bg-[#08080c] max-[768px]:py-20">
+        <section className="py-28 relative overflow-hidden text-center bg-[#08080c] max-[768px]:py-20 max-[480px]:py-16">
           <p
-            className="text-[clamp(1.05rem,2vw,1.35rem)] text-[#f4f2f8]/80 mb-14 leading-[1.6]"
+            className="text-[clamp(1.05rem,2vw,1.35rem)] text-[#f4f2f8]/80 mb-14 leading-[1.6] px-4 max-[480px]:text-[1rem] max-[480px]:mb-10"
             data-rise
           >
             Trusted by founders, indie hackers, and teams
@@ -837,10 +838,10 @@ export default function Page() {
             turning ideas into companies.
           </p>
           <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-            <div className="marquee-track flex gap-16 w-max max-[420px]:gap-10">
+            <div className="marquee-track flex gap-16 w-max max-[420px]:gap-10 max-[480px]:gap-8">
               {[...WORDMARKS, ...WORDMARKS].map((w, i) => (
                 <span
-                  className="font-[Sora,sans-serif] font-semibold text-[1.5rem] text-[#f4f2f8]/[0.22] whitespace-nowrap tracking-[-0.01em] max-[420px]:text-[1.2rem]"
+                  className="font-[Sora,sans-serif] font-semibold text-[1.5rem] text-[#f4f2f8]/[0.22] whitespace-nowrap tracking-[-0.01em] max-[420px]:text-[1.2rem] max-[480px]:text-[1rem]"
                   key={i}
                 >
                   {w}
@@ -851,32 +852,32 @@ export default function Page() {
         </section>
 
         {/* ───────── FINAL CTA ───────── */}
-        <section className="py-28 relative overflow-hidden min-h-[90vh] flex items-center justify-center [background:linear-gradient(130deg,#08080c,#2d1b69,#10101e,#08080c)] bg-[length:300%_300%] animate-[grad_20s_ease_infinite] max-[768px]:py-20">
+        <section className="py-28 relative overflow-hidden min-h-[90vh] flex items-center justify-center [background:linear-gradient(130deg,#08080c,#2d1b69,#10101e,#08080c)] bg-[length:300%_300%] animate-[grad_20s_ease_infinite] max-[768px]:py-20 max-[480px]:py-16 max-[480px]:min-h-auto">
           <div
-            className="text-center flex flex-col items-center gap-[1.3rem] px-6"
+            className="text-center flex flex-col items-center gap-[1.3rem] px-6 max-[480px]:px-4 max-[480px]:gap-[1rem]"
             data-rise
           >
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8]">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
               READY TO BUILD?
             </span>
-            <h2 className="font-[Sora,sans-serif] font-light text-[clamp(2.6rem,7vw,6rem)] tracking-[-0.03em] text-[#f4f2f8]">
+            <h2 className="font-[Sora,sans-serif] font-light text-[clamp(2.6rem,7vw,6rem)] tracking-[-0.03em] text-[#f4f2f8] max-[480px]:text-[2rem]">
               Meet Xorvia.
             </h2>
-            <p className="max-w-[520px] text-[1.05rem] text-[#f4f2f8]/70 leading-[1.6]">
+            <p className="max-w-[520px] text-[1.05rem] text-[#f4f2f8]/70 leading-[1.6] max-[480px]:text-[0.95rem]">
               Turn your idea into a launch-ready startup today.
               <br />
               Free to start, no card required.
             </p>
-            <div className="flex gap-4 flex-wrap justify-center mt-[0.4rem] max-[768px]:flex-col max-[768px]:w-full max-[768px]:max-w-[320px]">
+            <div className="flex gap-4 flex-wrap justify-center mt-[0.4rem] max-[768px]:flex-col max-[768px]:w-full max-[768px]:max-w-[320px] max-[480px]:gap-3 max-[480px]:w-full">
               <a
                 href="#"
-                className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[768px]:w-full"
+                className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
               >
                 Build my startup
               </a>
               <a
                 href="#how"
-                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full"
+                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
               >
                 See how it works →
               </a>
@@ -884,41 +885,8 @@ export default function Page() {
           </div>
         </section>
       </main>
-
       {/* ───────── FOOTER ───────── */}
-      <footer className="bg-[#08080c] border-t border-[#7c6cff]/20 py-12 px-8 flex items-center justify-between gap-6 flex-wrap max-[768px]:flex-col max-[768px]:text-center max-[768px]:gap-[1.8rem]">
-        <div className="flex flex-col gap-[0.3rem] max-[768px]:items-center">
-          <span className="flex items-center gap-2 font-[Sora,sans-serif] font-semibold text-[1.2rem] text-[#f4f2f8]">
-            <img
-              src={'/images/logo.png'}
-              alt=""
-              className="w-6 h-6 object-contain"
-            />
-            Xorvia
-          </span>
-          <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#f4f2f8]/55">
-            build from idea
-          </span>
-        </div>
-        <nav
-          className="flex gap-6 max-[768px]:flex-wrap max-[768px]:justify-center"
-          aria-label="Footer"
-        >
-          {['Privacy', 'Terms', 'Security', 'Contact'].map((l) => (
-            <a
-              key={l}
-              href="#"
-              className="text-[0.85rem] text-[#f4f2f8]/50 hover:text-[#4a6cf7]"
-            >
-              {l}
-            </a>
-          ))}
-        </nav>
-        <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#f4f2f8]/40">
-          © 2026 Xorvia. All rights reserved.
-        </span>
-      </footer>
-
+      <Footer />
       {/* ──────────────────────────────────────────────────────────
           Minimal global CSS — ONLY what Tailwind utilities cannot
           express identically. Everything else is Tailwind above.
@@ -1070,6 +1038,37 @@ export default function Page() {
           }
           .quote-rule {
             width: 80px !important;
+          }
+        }
+
+        /* Mobile optimizations */
+        @media (max-width: 480px) {
+          body {
+            font-size: 16px;
+          }
+          
+          .btn {
+            min-height: 44px;
+          }
+
+          button, a, summary {
+            min-height: 44px;
+            touch-action: manipulation;
+          }
+
+          .orb {
+            display: none !important;
+          }
+        }
+
+        /* Tablet optimizations */
+        @media (max-width: 768px) {
+          html {
+            scroll-behavior: smooth;
+          }
+          
+          .btn {
+            min-height: 40px;
           }
         }
       `}</style>

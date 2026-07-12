@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react"
 import Image from "next/image"
+import axios from "axios"
 
 // ─── Keyframe CSS (injected once) ────────────────────────────────────────────
 const STYLES = `
@@ -516,6 +517,8 @@ export default function LoginPage() {
   function handleSubmit(e) {
     e.preventDefault()
     console.log({email,password})
+  
+    axios.post("/auth/login",{name,email})
     
     if (loading || success) return
     setLoading(true)

@@ -3,7 +3,7 @@ import { TiTick } from 'react-icons/ti'
 
 function Starterplan() {
   return (
-    <div className='relative min-h-72'>
+    <div className='relative min-h'>
         <div className='flex items-center justify-center absolute top-[-15] w-full '>
         <span className='rounded-2xl bg-[#14B8A6]  py-1 px-5 text-white '>Most Popular</span>
         </div>  

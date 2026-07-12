@@ -2,39 +2,49 @@ import React from 'react'
 
 function Footer() {
     return (
-        <div className='w-full pt-15 pb-6 px-15 bg-[#111827] text-white justify-between '>
-            <div className='grid sm:grid-cols-1 md:grid-cols-4 lg:grid-cols-4 gap-3'>
-                <div>
-                    <div className='flex items-center gap-2'>
-                        <img className='w-1/7' src={"/images/logo.png"}></img>
-                        <h1 className='font-bold'>Xorvia</h1>
-
+        <footer className='w-full bg-[#111827] text-white py-8 px-6 max-[480px]:py-6 max-[480px]:px-4'>
+            <div className='max-w-7xl mx-auto'>
+                <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 max-[480px]:gap-4'>
+                    <div>
+                        <div className='flex items-center gap-3 mb-3 max-[480px]:mb-2'>
+                            <img className='w-10 h-10 object-contain max-[480px]:w-8 max-[480px]:h-8' src={'/images/logo.png'} alt='logo' />
+                            <h1 className='text-xl font-bold max-[480px]:text-lg'>Xorvia</h1>
+                        </div>
+                        <p className='text-gray-400 text-sm font-medium max-[480px]:text-xs leading-relaxed'>AI-powered platform to build your entire startup from just an idea.</p>
                     </div>
-                    <p className='text-gray-500 text-sm font-semibold my-1.5'>Al-powered platform to build your entire
-                        startup from just an idea.</p>
+                    <div>
+                        <h2 className='font-semibold mb-2 max-[480px]:text-sm'>Product</h2>
+                        <ul className='space-y-2 text-gray-400 text-sm max-[480px]:text-xs max-[480px]:space-y-1'>
+                            <li><a href='#' className='hover:text-white transition'>Features</a></li>
+                            <li><a href='#pricing' className='hover:text-white transition'>Pricing</a></li>
+                            <li><a href='#faq' className='hover:text-white transition'>FAQ</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2 className='font-semibold mb-2 max-[480px]:text-sm'>Company</h2>
+                        <ul className='space-y-2 text-gray-400 text-sm max-[480px]:text-xs max-[480px]:space-y-1'>
+                            <li><a href='#' className='hover:text-white transition'>About</a></li>
+                            <li><a href='#' className='hover:text-white transition'>Blog</a></li>
+                            <li><a href='#' className='hover:text-white transition'>Contact</a></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h2 className='font-semibold mb-2 max-[480px]:text-sm'>Legal</h2>
+                        <ul className='space-y-2 text-gray-400 text-sm max-[480px]:text-xs max-[480px]:space-y-1'>
+                            <li><a href='#' className='hover:text-white transition'>Privacy</a></li>
+                            <li><a href='#' className='hover:text-white transition'>Terms</a></li>
+                        </ul>
+                    </div>
                 </div>
-                <div>
-                    <h1 className='font-bold'>Product</h1>
-                    <p className='text-sm text-gray-500 font-semibold mt-2'>Features</p>
-                    <p className='text-sm text-gray-500 font-semibold my-2'>Pricing</p>
-                    <p className='text-sm text-gray-500 font-semibold'>FAQ</p>
-                </div>
-                <div>
-                    <h1 className='font-bold'>Company</h1>
-                    <p className='text-sm text-gray-500 font-semibold mt-2'>About</p>
-                    <p className='text-sm text-gray-500 font-semibold my-2'>Blog</p>
-                    <p className='text-sm text-gray-500 font-semibold'>Contact</p>
-                </div>
-                <div>
-                    <h1 className='font-bold'>Legal</h1>
-                    <p className='text-sm text-gray-500 font-semibold my-2'>Privacy</p>
-                    <p className='text-sm text-gray-500 font-semibold'>Terms</p>
 
+                <hr className='border-t border-gray-700 my-6 max-[480px]:my-4' />
+
+                <div className='flex flex-col md:flex-row items-center md:justify-between text-center md:text-left gap-2'>
+                    <p className='text-sm text-gray-400 max-[480px]:text-xs leading-relaxed'>© 2026 StartupAI, All rights reserved. Powered by Haseeb ur Rehman</p>
                 </div>
             </div>
-            <hr className='bg-gray-50/20 opacity-20 my-7' />
-            <p className='text-sm  text-gray-500 font-semibold flex items-center justify-center'>2026 StartupAl , All rights reserved. Powered by Haseeb ur rehman</p>
-        </div>)
+        </footer>
+    )
 }
 
 export default Footer
