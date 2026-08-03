@@ -40,7 +40,7 @@ function Footer() {
                 <hr className='border-t border-gray-700 my-6 max-[480px]:my-4' />
 
                 <div className='flex flex-col md:flex-row items-center md:justify-between text-center md:text-left gap-2'>
-                    <p className='text-sm text-gray-400 max-[480px]:text-xs leading-relaxed'>© 2026 StartupAI, All rights reserved. Powered by Haseeb ur Rehman</p>
+                    <p className='text-sm text-gray-400 max-[480px]:text-xs leading-relaxed'>© 2026 StartupAI, All rights reserved. Powered by Haseeb Devs</p>
                 </div>
             </div>
         </footer>
