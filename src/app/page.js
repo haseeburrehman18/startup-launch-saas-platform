@@ -59,6 +59,41 @@ function sampleWordPoints(word, count) {
   return pts;
 }
 
+/* ════════════════════════ THEME TOGGLE ICONS ════════════════════════ */
+function SunIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="w-[18px] h-[18px] shrink-0"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7" />
+    </svg>
+  );
+}
+function MoonIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="w-[18px] h-[18px] shrink-0"
+      aria-hidden="true"
+    >
+      <path d="M20 14.5A8.5 8.5 0 119.5 4a6.8 6.8 0 1010.5 10.5z" />
+    </svg>
+  );
+}
+
 /* ════════════════════════ HERO PARTICLES ════════════════════════ */
 function HeroCanvas({ onSettled }) {
   const mountRef = useRef(null);
@@ -224,7 +259,30 @@ export default function Page() {
   const [navScrolled, setNavScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
+  const [theme, setTheme] = useState('dark');
   const heroContentRef = useRef(null);
+
+  /* theme — sync React state with whatever the inline no-flash
+     script (rendered below) already applied to <html> on load */
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    setTheme(document.documentElement.classList.contains('light') ? 'light' : 'dark');
+  }, []);
+
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('light', next === 'light');
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('xorvia_theme', next);
+      } catch (e) {
+        /* localStorage unavailable — theme just won't persist */
+      }
+    }
+  };
 
   /* preloader — once per session */
   useEffect(() => {
@@ -370,17 +428,31 @@ export default function Page() {
 
   return (
     <>
+      {/* Runs before paint: applies saved/system theme so there's no flash */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `
+            (function () {
+              try {
+                var stored = window.localStorage.getItem('xorvia_theme');
+                var theme = stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                if (theme === 'light') document.documentElement.classList.add('light');
+              } catch (e) {}
+            })();
+          `,
+        }}
+      />
       {/* ───────── PRELOADER ───────── */}
       {showPre && (
         <div
-          className="preloader fixed inset-0 z-[1000] bg-[#08080c] flex items-center justify-center"
+          className="preloader fixed inset-0 z-[1000] bg-[rgb(var(--bg))] flex items-center justify-center"
           aria-hidden="true"
         >
           <div className="flex flex-col items-center gap-[1.4rem]">
-            <span className="font-mono tracking-[0.5em] text-[1rem] text-[#f4f2f8] pl-[0.5em]">
+            <span className="font-mono tracking-[0.5em] text-[1rem] text-[rgb(var(--ink))] pl-[0.5em]">
               XORVIA
             </span>
-            <span className="w-[200px] h-px bg-white/[0.12] overflow-hidden block">
+            <span className="w-[200px] h-px bg-rgb(var(--ink)/12%)] overflow-hidden block">
               <span className="pre-fill block h-full w-0 bg-[#4a6cf7] shadow-[0_0_12px_#4a6cf7]" />
             </span>
           </div>
@@ -391,13 +463,13 @@ export default function Page() {
       <header
         className={`fixed top-0 left-0 w-full z-[100] flex items-center justify-between transition-all duration-[400ms] ease-[ease] ${
           navScrolled
-            ? 'bg-[#08080c]/[0.85] backdrop-blur-[20px] border-b border-[#4a6cf7]/25 py-[0.9rem] px-8 max-[768px]:px-4 max-[480px]:px-3'
+            ? 'bg-[rgb(var(--bg)/85%)] backdrop-blur-[20px] border-b border-[#4a6cf7]/25 py-[0.9rem] px-8 max-[768px]:px-4 max-[480px]:px-3'
             : 'py-[1.3rem] px-8 max-[768px]:py-3 max-[768px]:px-4 max-[480px]:py-2 max-[480px]:px-3'
         }`}
       >
         <a
           href="#top"
-          className="flex items-center gap-[0.4rem] font-[Sora,sans-serif] font-semibold text-[1.4rem] tracking-[-0.01em] text-[#f4f2f8] max-[480px]:text-[1.1rem] max-[480px]:gap-[0.3rem]"
+          className="flex items-center gap-[0.4rem] font-[Sora,sans-serif] font-semibold text-[1.4rem] tracking-[-0.01em] text-[rgb(var(--ink))] max-[480px]:text-[1.1rem] max-[480px]:gap-[0.3rem]"
         >
           <img
             src={'/images/logo.png'}
@@ -419,16 +491,24 @@ export default function Page() {
             <a
               key={href}
               href={href}
-              className="nav-link text-[0.92rem] text-[#f4f2f8]/[0.78] relative py-[0.2rem] hover:text-white"
+              className="nav-link text-[0.92rem] text-[rgb(var(--ink)/78%)] relative py-[0.2rem] hover:text-[rgb(var(--ink))]"
             >
               {label}
             </a>
           ))}
         </nav>
         <div className="flex gap-[0.7rem] items-center max-[768px]:hidden">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="theme-toggle inline-flex items-center justify-center w-9 h-9 rounded-full border border-[rgb(var(--ink)/12%)] text-[rgb(var(--ink))] bg-transparent cursor-pointer transition-colors duration-300 hover:border-[#4a6cf7] hover:bg-[#4a6cf7]/[0.08]"
+          >
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
           <a
             href="/auth/Login"
-            className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.85rem] py-[0.6rem] px-[1.3rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08]"
+            className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.85rem] py-[0.6rem] px-[1.3rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08]"
           >
             Sign in
           </a>
@@ -453,7 +533,7 @@ export default function Page() {
 
       {/* mobile menu */}
       <div
-        className={`fixed inset-0 z-[200] bg-[#08080c]/[0.97] backdrop-blur-[8px] flex flex-col items-center justify-center gap-[1.6rem] transition-transform duration-[450ms] ease-[ease] overflow-y-auto pt-20 pb-8 max-[480px]:gap-[1.2rem] max-[480px]:pt-16 ${
+        className={`fixed inset-0 z-[200] bg-[rgb(var(--bg)/97%)] backdrop-blur-[8px] flex flex-col items-center justify-center gap-[1.6rem] transition-transform duration-[450ms] ease-[ease] overflow-y-auto pt-20 pb-8 max-[480px]:gap-[1.2rem] max-[480px]:pt-16 ${
           menuOpen
             ? 'translate-x-0 visible'
             : 'translate-x-full invisible'
@@ -463,7 +543,7 @@ export default function Page() {
         aria-hidden={!menuOpen}
       >
         <button
-          className="absolute top-4 right-6 bg-none border-none text-[#f4f2f8] text-[2rem] cursor-pointer leading-none max-[480px]:top-3 max-[480px]:right-4 max-[480px]:text-[1.8rem]"
+          className="absolute top-4 right-6 bg-none border-none text-[rgb(var(--ink))] text-[2rem] cursor-pointer leading-none max-[480px]:top-3 max-[480px]:right-4 max-[480px]:text-[1.8rem]"
           aria-label="Close menu"
           onClick={() => setMenuOpen(false)}
         >
@@ -479,7 +559,7 @@ export default function Page() {
             key={href}
             href={href}
             onClick={() => setMenuOpen(false)}
-            className="font-[Sora,sans-serif] text-[1.5rem] text-[#f4f2f8] max-[480px]:text-[1.2rem]"
+            className="font-[Sora,sans-serif] text-[1.5rem] text-[rgb(var(--ink))] max-[480px]:text-[1.2rem]"
           >
             {label}
           </a>
@@ -491,11 +571,19 @@ export default function Page() {
         >
           Start free
         </a>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="theme-toggle inline-flex items-center gap-[0.6rem] font-[Inter,sans-serif] font-semibold text-[0.95rem] text-[rgb(var(--ink)/78%)] bg-transparent border border-[rgb(var(--ink)/12%)] rounded-full py-[0.6rem] px-[1.4rem] cursor-pointer transition-colors duration-300 hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))]"
+        >
+          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </button>
       </div>
 
       <main id="top">
         {/* ───────── HERO ───────── */}
-        <section className="relative min-h-screen flex flex-col items-center justify-start bg-[#08080c] overflow-hidden pb-16 max-[768px]:pb-12 max-[480px]:pb-8">
+        <section className="relative min-h-screen flex flex-col items-center justify-start bg-[rgb(var(--bg))] overflow-hidden pb-16 max-[768px]:pb-12 max-[480px]:pb-8">
           <div className="orb orb-a absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%]" />
           <div className="orb orb-b absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[360px] h-[360px] [background:radial-gradient(circle,#9d6cff,transparent_70%)] bottom-[-15%] right-[-8%]" />
           <div className="orb orb-c absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,#2d1b69,transparent_70%)] top-[40%] right-[20%]" />
@@ -512,19 +600,19 @@ export default function Page() {
             ref={heroContentRef}
           >
             <span
-              className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]"
+              className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]"
               data-hero
             >
               FROM IDEA TO LAUNCH-READY
             </span>
             <h1
-              className="font-[Sora,sans-serif] font-light text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.15] tracking-[-0.02em] text-[#f4f2f8] max-[480px]:text-[1.8rem]"
+              className="font-[Sora,sans-serif] font-light text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.15] tracking-[-0.02em] text-[rgb(var(--ink))] max-[480px]:text-[1.8rem]"
               data-hero
             >
               Build your entire startup from just an idea.
             </h1>
             <p
-              className="max-w-[560px] text-[clamp(0.95rem,1.6vw,1.1rem)] leading-[1.7] text-[#f4f2f8]/[0.66] max-[480px]:text-[0.9rem]"
+              className="max-w-[560px] text-[clamp(0.95rem,1.6vw,1.1rem)] leading-[1.7] text-[rgb(var(--ink)/66%)] max-[480px]:text-[0.9rem]"
               data-hero
             >
               Describe your vision once. Xorvia generates your market research,
@@ -543,13 +631,13 @@ export default function Page() {
               </a>
               <a
                 href="#how"
-                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
+                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
               >
                 See how it works →
               </a>
             </div>
             <p
-              className="font-mono text-[0.72rem] tracking-[0.12em] text-[#f4f2f8]/[0.45] mt-[0.2rem] max-[480px]:text-[0.65rem]"
+              className="font-mono text-[0.72rem] tracking-[0.12em] text-[rgb(var(--ink)/45%)] mt-[0.2rem] max-[480px]:text-[0.65rem]"
               data-hero
             >
               Free to start · No card required · Ready in 2–3 minutes
@@ -559,11 +647,11 @@ export default function Page() {
 
         {/* ───────── HOW IT WORKS ───────── */}
         <section
-          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20 max-[480px]:py-16"
+          className="py-28 relative overflow-hidden bg-[rgb(var(--bg-alt))] max-[768px]:py-20 max-[480px]:py-16"
           id="how"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               HOW IT WORKS
             </span>
             <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
@@ -592,7 +680,7 @@ export default function Page() {
               },
             ].map((s) => (
               <article
-                className="group p-[2.2rem] border border-white/[0.08] rounded-2xl bg-white/[0.04] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/40 hover:-translate-y-1 max-[480px]:p-[1.6rem]"
+                className="group p-[2.2rem] border border-rgb(var(--ink)/08%)] rounded-2xl bg-rgb(var(--ink)/04%)] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/40 hover:-translate-y-1 max-[480px]:p-[1.6rem]"
                 data-item
                 key={s.n}
               >
@@ -602,7 +690,7 @@ export default function Page() {
                 <h3 className="font-[Inter,sans-serif] font-semibold text-[1.2rem] mt-4 mb-[0.6rem] max-[480px]:text-[1rem] max-[480px]:mt-3">
                   {s.t}
                 </h3>
-                <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-[480px]:text-[0.9rem]">
+                <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-[480px]:text-[0.9rem]">
                   {s.b}
                 </p>
               </article>
@@ -616,13 +704,13 @@ export default function Page() {
           id="delivers"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               EVERYTHING IN ONE PLACE
             </span>
             <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               One idea in. A whole company out.
             </h2>
-            <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
+            <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
               Xorvia generates eight complete deliverables, each ready to use
               or export — no consultants, no blank pages.
             </p>
@@ -633,7 +721,7 @@ export default function Page() {
           >
             {DELIVERABLES.map((d) => (
               <article
-                className="deliver p-[1.8rem] border border-white/[0.08] rounded-[14px] bg-white/[0.04] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/50 hover:-translate-y-1 max-[480px]:p-[1.4rem]"
+                className="deliver p-[1.8rem] border border-rgb(var(--ink)/08%)] rounded-[14px] bg-rgb(var(--ink)/04%)] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/50 hover:-translate-y-1 max-[480px]:p-[1.4rem]"
                 data-item
                 key={d.t}
               >
@@ -643,7 +731,7 @@ export default function Page() {
                 <h3 className="font-[Inter,sans-serif] font-semibold text-[1.05rem] mb-[0.4rem] max-[480px]:text-[0.95rem]">
                   {d.t}
                 </h3>
-                <p className="text-[0.9rem] leading-[1.6] text-[#f4f2f8]/[0.62] max-[480px]:text-[0.8rem]">
+                <p className="text-[0.9rem] leading-[1.6] text-[rgb(var(--ink)/62%)] max-[480px]:text-[0.8rem]">
                   {d.b}
                 </p>
               </article>
@@ -652,18 +740,18 @@ export default function Page() {
         </section>
 
         {/* ───────── PULL QUOTE ───────── */}
-        <section className="py-28 relative overflow-hidden min-h-[80vh] flex items-center justify-center bg-[#08080c] max-[768px]:py-20 max-[768px]:min-h-auto max-[480px]:py-16">
+        <section className="py-28 relative overflow-hidden min-h-[80vh] flex items-center justify-center bg-[rgb(var(--bg))] max-[768px]:py-20 max-[768px]:min-h-auto max-[480px]:py-16">
           <div className="orb orb-a absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%] max-[768px]:w-[300px] max-[768px]:h-[300px] max-[480px]:blur-[60px]" />
           <div className="orb orb-c absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,#2d1b69,transparent_70%)] top-[40%] right-[20%] max-[768px]:w-[250px] max-[768px]:h-[250px] max-[480px]:blur-[60px]" />
           <div className="relative z-[2] text-center max-w-[880px] px-6 flex flex-col items-center gap-[1.6rem] max-[480px]:px-4 max-[480px]:gap-[1.2rem]">
             <blockquote
-              className="font-[Sora,sans-serif] font-light italic text-[clamp(1.8rem,4.5vw,3.8rem)] leading-[1.18] tracking-[-0.02em] text-[#f4f2f8] max-[480px]:text-[1.6rem]"
+              className="font-[Sora,sans-serif] font-light italic text-[clamp(1.8rem,4.5vw,3.8rem)] leading-[1.18] tracking-[-0.02em] text-[rgb(var(--ink))] max-[480px]:text-[1.6rem]"
               data-words
             >
               {splitWords('Most startups die from a blank page. Xorvia fills it.')}
             </blockquote>
             <span className="quote-rule h-px bg-[#4a6cf7] shadow-[0_0_10px_#4a6cf7] w-0" />
-            <span className="quote-attr font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] opacity-0">
+            <span className="quote-attr font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] opacity-0">
               — BUILT FOR FOUNDERS
             </span>
           </div>
@@ -671,11 +759,11 @@ export default function Page() {
 
         {/* ───────── WHY XORVIA (6 tiles) ───────── */}
         <section
-          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20 max-[480px]:py-16"
+          className="py-28 relative overflow-hidden bg-[rgb(var(--bg-alt))] max-[768px]:py-20 max-[480px]:py-16"
           id="why"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               WHY XORVIA
             </span>
             <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
@@ -695,14 +783,14 @@ export default function Page() {
               ['A ROADMAP TO LAUNCH', 'A day-by-day plan with a pre-launch checklist so nothing slips through the cracks.'],
             ].map(([k, v]) => (
               <article
-                className="border border-white/[0.08] rounded-xl p-8 transition-[border-color] duration-300 hover:border-[#7c6cff]/40 max-[480px]:p-[1.4rem]"
+                className="border border-rgb(var(--ink)/08%)] rounded-xl p-8 transition-[border-color] duration-300 hover:border-[#7c6cff]/40 max-[480px]:p-[1.4rem]"
                 data-item
                 key={k}
               >
                 <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#4a6cf7] block mb-[0.8rem] max-[480px]:text-[0.65rem] max-[480px]:mb-[0.6rem]">
                   {k}
                 </span>
-                <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-[480px]:text-[0.9rem]">
+                <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-[480px]:text-[0.9rem]">
                   {v}
                 </p>
               </article>
@@ -716,13 +804,13 @@ export default function Page() {
           id="pricing"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               SIMPLE, TRANSPARENT PRICING
             </span>
             <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Choose the plan that fits your journey.
             </h2>
-            <p className="text-[1rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
+            <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
               No hidden fees. Cancel anytime.
             </p>
           </div>
@@ -735,7 +823,7 @@ export default function Page() {
                 className={`relative flex flex-col p-[2.4rem_2rem] border rounded-[18px] max-[480px]:p-[1.8rem_1.4rem] ${
                   p.featured
                     ? 'border-[#4a6cf7]/60 bg-[#4a6cf7]/[0.06] shadow-[0_16px_50px_rgba(74,108,247,0.18)] max-[900px]:order-[-1]'
-                    : 'border-white/10 bg-white/[0.04]'
+                    : 'border-[rgb(var(--ink)/10%)] bg-rgb(var(--ink)/04%)]'
                 }`}
                 data-item
                 key={p.name}
@@ -748,14 +836,14 @@ export default function Page() {
                 <h3 className="font-[Sora,sans-serif] font-semibold text-[1.3rem] max-[480px]:text-[1.1rem]">
                   {p.name}
                 </h3>
-                <p className="text-[0.88rem] text-[#f4f2f8]/60 mt-[0.4rem] mb-[1.2rem] min-h-[2.4em] max-[480px]:text-[0.8rem] max-[480px]:mb-[1rem]">
+                <p className="text-[0.88rem] text-[rgb(var(--ink)/60%)] mt-[0.4rem] mb-[1.2rem] min-h-[2.4em] max-[480px]:text-[0.8rem] max-[480px]:mb-[1rem]">
                   {p.desc}
                 </p>
                 <div className="flex items-baseline gap-[0.3rem] mb-[1.4rem] max-[480px]:mb-[1rem]">
-                  <span className="font-[Sora,sans-serif] font-semibold text-[2.6rem] text-[#f4f2f8] max-[480px]:text-[2rem]">
+                  <span className="font-[Sora,sans-serif] font-semibold text-[2.6rem] text-[rgb(var(--ink))] max-[480px]:text-[2rem]">
                     {p.price}
                   </span>
-                  <span className="text-[0.85rem] text-[#f4f2f8]/50 max-[480px]:text-[0.75rem]">
+                  <span className="text-[0.85rem] text-[rgb(var(--ink)/50%)] max-[480px]:text-[0.75rem]">
                     /month
                   </span>
                 </div>
@@ -764,7 +852,7 @@ export default function Page() {
                   className={`btn inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border relative overflow-hidden whitespace-nowrap w-full mb-[1.6rem] max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem] max-[480px]:mb-[1.2rem] ${
                     p.featured
                       ? 'btn-fill border-transparent text-white bg-[#4a6cf7] shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)]'
-                      : 'btn-ghost border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08]'
+                      : 'btn-ghost border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08]'
                   }`}
                 >
                   {p.cta}
@@ -773,7 +861,7 @@ export default function Page() {
                   {p.feats.map((f) => (
                     <li
                       key={f}
-                      className="flex items-start gap-[0.6rem] text-[0.9rem] text-[#f4f2f8]/[0.78] leading-[1.4] max-[480px]:text-[0.8rem] max-[480px]:gap-[0.5rem]"
+                      className="flex items-start gap-[0.6rem] text-[0.9rem] text-[rgb(var(--ink)/78%)] leading-[1.4] max-[480px]:text-[0.8rem] max-[480px]:gap-[0.5rem]"
                     >
                       <span className="text-[#4a6cf7] font-semibold shrink-0">
                         ✓
@@ -789,11 +877,11 @@ export default function Page() {
 
         {/* ───────── FAQ ───────── */}
         <section
-          className="py-28 relative overflow-hidden bg-[#10101e] max-[768px]:py-20 max-[480px]:py-16"
+          className="py-28 relative overflow-hidden bg-[rgb(var(--bg-alt))] max-[768px]:py-20 max-[480px]:py-16"
           id="faq"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               QUESTIONS
             </span>
             <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
@@ -806,11 +894,11 @@ export default function Page() {
           >
             {FAQS.map((f) => (
               <details
-                className="faq group border border-white/[0.08] rounded-xl px-[1.4rem] bg-white/[0.04] transition-[border-color] duration-300 open:border-[#7c6cff]/40 max-[480px]:px-3"
+                className="faq group border border-rgb(var(--ink)/08%)] rounded-xl px-[1.4rem] bg-rgb(var(--ink)/04%)] transition-[border-color] duration-300 open:border-[#7c6cff]/40 max-[480px]:px-3"
                 data-item
                 key={f.q}
               >
-                <summary className="faq-q flex items-center justify-between gap-4 cursor-pointer list-none py-[1.2rem] font-[Inter,sans-serif] font-semibold text-[1rem] text-[#f4f2f8] [&::-webkit-details-marker]:hidden max-[480px]:py-[0.9rem] max-[480px]:text-[0.9rem] max-[480px]:gap-3">
+                <summary className="faq-q flex items-center justify-between gap-4 cursor-pointer list-none py-[1.2rem] font-[Inter,sans-serif] font-semibold text-[1rem] text-[rgb(var(--ink))] [&::-webkit-details-marker]:hidden max-[480px]:py-[0.9rem] max-[480px]:text-[0.9rem] max-[480px]:gap-3">
                   {f.q}
                   <span
                     className="text-[#4a6cf7] text-[1.4rem] leading-none transition-transform duration-300 shrink-0 group-open:rotate-45 max-[480px]:text-[1.2rem]"
@@ -819,7 +907,7 @@ export default function Page() {
                     +
                   </span>
                 </summary>
-                <p className="pt-0 pb-[1.3rem] text-[0.95rem] leading-[1.75] text-[#f4f2f8]/[0.72] max-[480px]:pb-[1rem] max-[480px]:text-[0.85rem]">
+                <p className="pt-0 pb-[1.3rem] text-[0.95rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-[480px]:pb-[1rem] max-[480px]:text-[0.85rem]">
                   {f.a}
                 </p>
               </details>
@@ -828,9 +916,9 @@ export default function Page() {
         </section>
 
         {/* ───────── SOCIAL PROOF ───────── */}
-        <section className="py-28 relative overflow-hidden text-center bg-[#08080c] max-[768px]:py-20 max-[480px]:py-16">
+        <section className="py-28 relative overflow-hidden text-center bg-[rgb(var(--bg))] max-[768px]:py-20 max-[480px]:py-16">
           <p
-            className="text-[clamp(1.05rem,2vw,1.35rem)] text-[#f4f2f8]/80 mb-14 leading-[1.6] px-4 max-[480px]:text-[1rem] max-[480px]:mb-10"
+            className="text-[clamp(1.05rem,2vw,1.35rem)] text-[rgb(var(--ink)/80%)] mb-14 leading-[1.6] px-4 max-[480px]:text-[1rem] max-[480px]:mb-10"
             data-rise
           >
             Trusted by founders, indie hackers, and teams
@@ -841,7 +929,7 @@ export default function Page() {
             <div className="marquee-track flex gap-16 w-max max-[420px]:gap-10 max-[480px]:gap-8">
               {[...WORDMARKS, ...WORDMARKS].map((w, i) => (
                 <span
-                  className="font-[Sora,sans-serif] font-semibold text-[1.5rem] text-[#f4f2f8]/[0.22] whitespace-nowrap tracking-[-0.01em] max-[420px]:text-[1.2rem] max-[480px]:text-[1rem]"
+                  className="font-[Sora,sans-serif] font-semibold text-[1.5rem] text-[rgb(var(--ink)/22%)] whitespace-nowrap tracking-[-0.01em] max-[420px]:text-[1.2rem] max-[480px]:text-[1rem]"
                   key={i}
                 >
                   {w}
@@ -852,18 +940,18 @@ export default function Page() {
         </section>
 
         {/* ───────── FINAL CTA ───────── */}
-        <section className="py-28 relative overflow-hidden min-h-[90vh] flex items-center justify-center [background:linear-gradient(130deg,#08080c,#2d1b69,#10101e,#08080c)] bg-[length:300%_300%] animate-[grad_20s_ease_infinite] max-[768px]:py-20 max-[480px]:py-16 max-[480px]:min-h-auto">
+        <section className="py-28 relative overflow-hidden min-h-[90vh] flex items-center justify-center [background:linear-gradient(130deg,rgb(var(--bg)),#2d1b69,rgb(var(--bg-alt)),rgb(var(--bg)))] bg-[length:300%_300%] animate-[grad_20s_ease_infinite] max-[768px]:py-20 max-[480px]:py-16 max-[480px]:min-h-auto">
           <div
             className="text-center flex flex-col items-center gap-[1.3rem] px-6 max-[480px]:px-4 max-[480px]:gap-[1rem]"
             data-rise
           >
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#c8cdd8] max-[480px]:text-[0.65rem]">
+            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               READY TO BUILD?
             </span>
-            <h2 className="font-[Sora,sans-serif] font-light text-[clamp(2.6rem,7vw,6rem)] tracking-[-0.03em] text-[#f4f2f8] max-[480px]:text-[2rem]">
+            <h2 className="font-[Sora,sans-serif] font-light text-[clamp(2.6rem,7vw,6rem)] tracking-[-0.03em] text-[rgb(var(--ink))] max-[480px]:text-[2rem]">
               Meet Xorvia.
             </h2>
-            <p className="max-w-[520px] text-[1.05rem] text-[#f4f2f8]/70 leading-[1.6] max-[480px]:text-[0.95rem]">
+            <p className="max-w-[520px] text-[1.05rem] text-[rgb(var(--ink)/70%)] leading-[1.6] max-[480px]:text-[0.95rem]">
               Turn your idea into a launch-ready startup today.
               <br />
               Free to start, no card required.
@@ -877,7 +965,7 @@ export default function Page() {
               </a>
               <a
                 href="#how"
-                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[#f4f2f8]/30 text-[#f4f2f8] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-white hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
+                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
               >
                 See how it works →
               </a>
@@ -886,7 +974,6 @@ export default function Page() {
         </section>
       </main>
       {/* ───────── FOOTER ───────── */}
-      <Footer />
       {/* ──────────────────────────────────────────────────────────
           Minimal global CSS — ONLY what Tailwind utilities cannot
           express identically. Everything else is Tailwind above.
@@ -894,20 +981,38 @@ export default function Page() {
       <style jsx global>{`
         @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Inter:wght@300;400;600&family=DM+Mono:wght@400;500&display=swap');
 
+        :root {
+          /* dark theme (default) — RGB triplets so Tailwind's
+             rgb(var(--x)/NN%) opacity syntax works */
+          --bg: 8 8 12;         /* #08080c */
+          --bg-alt: 16 16 30;   /* #10101e */
+          --ink: 244 242 248;   /* #f4f2f8 */
+          --label: 200 205 216; /* #c8cdd8 — eyebrow/label text */
+        }
+        html.light {
+          /* light theme overrides — same accent colors (#4a6cf7 /
+             #9d6cff / #2d1b69) are left untouched everywhere else
+             in the file, only the base surface + text flip here */
+          --bg: 250 250 252;
+          --bg-alt: 238 238 244;
+          --ink: 15 15 23;
+          --label: 95 100 115;
+        }
         html {
           scroll-behavior: smooth;
         }
         body {
-          background: #08080c;
-          color: #f4f2f8;
+          background: rgb(var(--bg));
+          color: rgb(var(--ink));
           font-family: 'Inter', sans-serif;
           font-weight: 300;
           -webkit-font-smoothing: antialiased;
           overflow-x: hidden;
+          transition: background-color 0.4s ease, color 0.4s ease;
         }
         ::selection {
           background: rgba(74, 108, 247, 0.4);
-          color: #fff;
+          color: rgb(var(--bg));
         }
         a:focus-visible,
         button:focus-visible,
