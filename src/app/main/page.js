@@ -25,6 +25,19 @@ function page() {
             <div className='flex flex-col lg:flex-row'>
 
                 <div className='flex flex-col p-5 w-full lg:w-[40%] bg-linear-to-br from-[#2A1B58] to-[#7c3cb0] lg:min-h-screen'>
+                    <div className='p-2'>
+                        <a
+                            href="#top"
+                            className="flex items-center gap-[0.4rem] font-[Sora,sans-serif] font-semibold text-[1.4rem] tracking-[-0.01em] text-[rgb(var(--ink))] max-[480px]:text-[1.1rem] max-[480px]:gap-[0.3rem]"
+                        >
+                            <img
+                                src={'/images/logo.png'}
+                                alt="Xorvia"
+                                className="w-[32px] h-[30px] object-contain [filter:drop-shadow(0_0_8px_rgba(124,108,255,0.5))] max-[480px]:w-[24px] max-[480px]:h-[24px]"
+                            />
+                            <span className="max-[480px]:hidden"></span>
+                        </a>
+                    </div>
                     <h1 className='text-3xl text-white font-bold mt-5'>
                         What happens next?
                     </h1>
