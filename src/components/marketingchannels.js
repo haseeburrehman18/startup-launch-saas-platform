@@ -1,7 +1,9 @@
 import React from 'react'
-import { PiInstagramLogoBold } from 'react-icons/pi'
+import { formatCurrency } from "../lib/format"
+import { useCurrency } from "../lib/useCurrency"
 
 function Marketingchannels({title,desc,budget,priority,roi,icon,color}) {
+const currency = useCurrency();
 
 let colorMap={
     High:{textColor:"text-red-600" ,bgColor:"bg-[#FEF2F2]" },
@@ -16,9 +18,9 @@ let priorityColor=colorMap[priority] || colorMap.Medium;
             </div>
             <h1 className='font-bold my-1.5'>{title}</h1>
             <p className='text-sm text-gray-500 my-2'>{desc}</p>
-            <div className='flex justify-between items-center my-1.5'>
+            <div className='flex justify-between items-center my-1.5' data-currency={currency}>
                 <h1 className='text-sm font-semibold text-gray-500'>Budget:</h1>
-                <p className='text-sm font-semibold'>${budget}/month</p>
+                <p className='text-sm font-semibold'>{formatCurrency(budget, "PKR", currency)}/month</p>
             </div>
             <div className='flex justify-between items-center'>
                 <h1 className='text-sm font-semibold text-gray-500'>Expected ROI:</h1>

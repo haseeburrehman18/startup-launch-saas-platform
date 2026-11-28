@@ -15,6 +15,7 @@ import { IoArrowUp } from "react-icons/io5";
 import OverviewProgress from "../../../components/overviewProgress";
 import { StartupGate } from "../../../components/StartupProvider";
 import { industryLabel, money } from "../../../lib/format";
+import { useCurrency } from "../../../lib/useCurrency";
 import { openPrintable } from "../../../lib/clientActions";
 import { generateStartup } from "../../../lib/actions/auth";
 
@@ -24,6 +25,7 @@ function percent(value) {
 }
 
 function OverviewPage({ startup, user }) {
+  const currency = useCurrency();
   const router = useRouter();
   const progress = startup.progress || {};
   const score = startup.validationReport?.score;
@@ -63,7 +65,7 @@ function OverviewPage({ startup, user }) {
   }
 
   return (
-    <div className="p-4">
+    <div className="p-4" data-currency={currency}>
       <div>
         <p className="font-bold text-3xl">
           Welcome back{user?.name ? `, ${user.name}` : ""}
@@ -83,7 +85,7 @@ function OverviewPage({ startup, user }) {
         <Overviewcard
           icon={<LuCircleDollarSign />}
           status={<IoArrowUp />}
-          percentage={yearOne == null ? "—" : money(yearOne)}
+          percentage={yearOne == null ? "—" : money(yearOne, currency)}
           description="Year 1 Revenue"
           bgcolor="bg-gradient-to-linear from-[#39E014] to-[#20AB3E]"
           color="text-[#20AB3E]"

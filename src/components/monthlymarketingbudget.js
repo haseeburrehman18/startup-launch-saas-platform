@@ -1,13 +1,15 @@
 import React from "react";
 import { barWidth, money } from "../lib/format";
+import { useCurrency } from "../lib/useCurrency";
 
 function Monthlymarketingbudget({ items = [], total }) {
+  const currency = useCurrency();
   const max = Math.max(...items.map((item) => Number(item.amount) || 0), 1);
   const totalAmount =
     total ?? items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
   return (
-    <div>
+    <div data-currency={currency}>
       <div className="p-5 rounded-xl bg-white mt-4">
         <div className="font-bold">Monthly Marketing Budget</div>
         <div className="mt-4">
@@ -21,7 +23,7 @@ function Monthlymarketingbudget({ items = [], total }) {
                   {item.channel}
                 </h1>
                 <h1 className="text-gray-500 text-sm font-semibold mt-2.5">
-                  {money(item.amount)}
+                  {money(item.amount, currency)}
                 </h1>
               </div>
               <div className="w-full mt-2">
@@ -37,7 +39,7 @@ function Monthlymarketingbudget({ items = [], total }) {
           <hr className="text-gray-300 mt-3 w-full" />
           <div className="flex justify-between items-center mt-2">
             <h1 className="font-bold">Total Monthly Budget</h1>
-            <p className="font-bold text-lg text-[#0D9488]">{money(totalAmount)}</p>
+            <p className="font-bold text-lg text-[#0D9488]">{money(totalAmount, currency)}</p>
           </div>
         </div>
       </div>

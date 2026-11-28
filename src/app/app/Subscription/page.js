@@ -7,8 +7,11 @@ import { useStartup } from "../../../components/StartupProvider";
 import { api } from "../../../lib/api";
 import { apiMessage } from "../../../lib/format";
 import { toast } from "sonner";
+import { formatCurrency } from "../../../lib/format";
+import { useCurrency } from "../../../lib/useCurrency";
 
-function page() {
+function SubscriptionPage() {
+  const currency = useCurrency();
   const { user, reload } = useStartup();
   const [saving, setSaving] = useState("");
   const current = user?.plan || "FREE";
@@ -28,7 +31,7 @@ function page() {
   }
 
   return (
-    <div>
+    <div data-currency={currency}>
       <div className="p-15 ">
         <div className="flex flex-col gap-2 justify-center items-center">
           <h1 className="font-bold text-[34px]">Simple, Transparent Pricing</h1>
@@ -38,12 +41,13 @@ function page() {
           </p>
         </div>
         <div className="mt-20 grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <Freeplan current={current === "FREE"} onSelect={() => choose("FREE")} />
+          <Freeplan current={current === "FREE"} onSelect={() => choose("FREE")} price={formatCurrency(0, "USD", currency)} />
           <Starterplan
             current={current === "STARTER"}
             onSelect={() => choose("STARTER")}
+            price={formatCurrency(39, "USD", currency)}
           />
-          <Proplan current={current === "PRO"} onSelect={() => choose("PRO")} />
+          <Proplan current={current === "PRO"} onSelect={() => choose("PRO")} price={formatCurrency(99, "USD", currency)} />
         </div>
         <h1 className="flex justify-center items-center font-bold  text-[24px] my-10">
           Frequently Asked Questions
@@ -73,7 +77,7 @@ function page() {
           <div className="rounded-lg p-4 bg-[#ebf0f5]">
             <h1 className="font-bold">Can i get a refund?</h1>
             <p className="font-semibold text-gray-500 text-sm mt-1.5">
-              Yes, we offer a 30-day money-back guarantee if you're not
+              Yes, we offer a 30-day money-back guarantee if you&apos;re not
               satisfied with the platform.
             </p>
           </div>
@@ -103,4 +107,4 @@ function page() {
   );
 }
 
-export default page;
+export default SubscriptionPage;

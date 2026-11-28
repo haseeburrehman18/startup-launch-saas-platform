@@ -7,14 +7,17 @@ import { useStartup } from "./StartupProvider";
 import { api } from "../lib/api";
 import { apiMessage } from "../lib/format";
 import { toast } from "sonner";
+import { formatCurrency } from "../lib/format";
+import { useCurrency } from "../lib/useCurrency";
 
 const PLAN_COPY = {
-  FREE: { name: "Free Plan", price: "$0" },
-  STARTER: { name: "Starter Plan", price: "$39" },
-  PRO: { name: "Pro Plan", price: "$99" },
+  FREE: { name: "Free Plan", price: 0 },
+  STARTER: { name: "Starter Plan", price: 39 },
+  PRO: { name: "Pro Plan", price: 99 },
 };
 
 function Settingbilling() {
+  const currency = useCurrency();
   const { user, reload } = useStartup();
   const [saving, setSaving] = useState(false);
   const plan = PLAN_COPY[user?.plan] || PLAN_COPY.FREE;
@@ -34,7 +37,7 @@ function Settingbilling() {
   }
 
   return (
-    <div className="">
+    <div className="" data-currency={currency}>
       <div className="rounded-b-2xl bg-white ">
         <div className="p-5">
           <div className="font-bold mb-4">
@@ -51,7 +54,7 @@ function Settingbilling() {
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-[#1A9A8F]">
-                    {plan.price}
+                    {formatCurrency(plan.price, "USD", currency)}
                   </h1>
                   <p className="text-sm text-gray-500 font-semibold">/month</p>
                 </div>
@@ -101,7 +104,7 @@ function Settingbilling() {
               <div className="flex justify-between items-center p-3 rounded-2xl bg-[#f4f7fa]">
                 <div>
                   <h1 className="font-bold">Jan 1, 2024</h1>
-                  <p className="text-sm text-gray-400 font-semibold">$49.00</p>
+                  <p className="text-sm text-gray-400 font-semibold">{formatCurrency(49, "USD", currency)}</p>
                 </div>
                 <div className="flex gap-3 items-center">
                   <p className="text-sm rounded-md py-1 px-1.5 text-[#15814C] font-semibold bg-[#F0FDF4]">
@@ -115,7 +118,7 @@ function Settingbilling() {
               <div className="flex justify-between items-center p-3 rounded-2xl bg-[#f3f6f9] my-4">
                 <div>
                   <h1 className="font-bold">Dec 1, 2023</h1>
-                  <p className="text-sm text-gray-400 font-semibold">$49.00</p>
+                  <p className="text-sm text-gray-400 font-semibold">{formatCurrency(49, "USD", currency)}</p>
                 </div>
                 <div className="flex gap-3 items-center">
                   <p className="text-sm rounded-md py-1 px-1.5 text-[#15814C] font-semibold bg-[#F0FDF4]">
@@ -129,7 +132,7 @@ function Settingbilling() {
               <div className="flex justify-between items-center p-3 rounded-2xl bg-[#f3f6f9]">
                 <div>
                   <h1 className="font-bold">Feb 1, 2025</h1>
-                  <p className="text-sm text-gray-400 font-semibold">$49.00</p>
+                  <p className="text-sm text-gray-400 font-semibold">{formatCurrency(49, "USD", currency)}</p>
                 </div>
                 <div className="flex gap-3 items-center">
                   <p className="text-sm rounded-md py-1 px-1.5 text-[#15814C] font-semibold bg-[#F0FDF4]">

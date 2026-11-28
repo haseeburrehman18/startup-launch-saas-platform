@@ -6,6 +6,15 @@ import Link from "next/link"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { signup } from "../lib/actions/auth"
+import { api } from "../lib/api"
+import { apiMessage, formatCurrency } from "../lib/format"
+import { useCurrency } from "../lib/useCurrency"
+
+const ACCOUNT_PLANS = [
+  { code: "FREE", name: "Free", price: 0, description: "Explore the platform" },
+  { code: "STARTER", name: "Starter", price: 39, description: "Build a complete startup plan" },
+  { code: "PRO", name: "Pro", price: 99, description: "Advanced tools for growing teams" },
+]
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -383,12 +392,6 @@ const ArrowIcon = () => (
   </svg>
 )
 
-const CheckIcon = ({ size = 30, color = "#5b21d9", width = 2.4 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <polyline points="20 6 9 17 4 12" />
-  </svg>
-)
-
 const SmallCheck = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" {...line} strokeWidth="2.6">
     <polyline points="20 6 9 17 4 12" />
@@ -526,10 +529,13 @@ const FEATURES = [
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function SignupPage() {
+  const currency = useCurrency();
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [selectedPlan, setSelectedPlan] = useState("FREE")
+  const [savingPlan, setSavingPlan] = useState(false)
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -583,10 +589,22 @@ export default function SignupPage() {
 
     if (res?.success) {
       setSuccess(true)
-      router.push("/main")
       return
     }
     toast.error(res?.message || "Signup failed")
+  }
+
+  async function continueWithPlan() {
+    if (savingPlan) return
+    setSavingPlan(true)
+    try {
+      await api.patch("/user", { plan: selectedPlan })
+      router.push("/main")
+    } catch (error) {
+      toast.error(apiMessage(error, "Could not save your plan"))
+    } finally {
+      setSavingPlan(false)
+    }
   }
 
   return (
@@ -650,11 +668,50 @@ export default function SignupPage() {
               </div>
 
               {success ? (
-                <div className="xv-success" role="status" aria-live="polite">
-                  <div className="xv-success-icon">
-                    <CheckIcon />
+                <div
+                  className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="signup-plan-title"
+                >
+                  <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
+                    <div className="text-center">
+                      <h2 id="signup-plan-title" className="text-2xl font-bold text-slate-900">
+                        Account created — choose your plan
+                      </h2>
+                      <p className="mt-2 text-sm text-slate-500">
+                        Select a plan to continue. You can change it later in Billing settings.
+                      </p>
+                    </div>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                      {ACCOUNT_PLANS.map((plan) => (
+                        <button
+                          key={plan.code}
+                          type="button"
+                          aria-pressed={selectedPlan === plan.code}
+                          onClick={() => setSelectedPlan(plan.code)}
+                          className={`rounded-xl border p-4 text-left transition ${
+                            selectedPlan === plan.code
+                              ? "border-teal-600 bg-teal-50 ring-2 ring-teal-600"
+                              : "border-slate-200 hover:border-teal-400"
+                          }`}
+                        >
+                          <span className="block font-bold text-slate-900">{plan.name}</span>
+                          <span className="mt-1 block text-xl font-bold text-teal-700">{formatCurrency(plan.price, "USD", currency)}<span className="text-sm font-medium text-slate-500">/month</span></span>
+                          <span className="mt-2 block text-sm text-slate-500">{plan.description}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={continueWithPlan}
+                      disabled={savingPlan}
+                      data-currency={currency}
+                      className="mt-6 w-full rounded-xl bg-teal-600 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {savingPlan ? "Saving plan..." : `Continue with ${ACCOUNT_PLANS.find((plan) => plan.code === selectedPlan)?.name}`}
+                    </button>
                   </div>
-                  <p className="xv-success-text">Account created — welcome aboard!</p>
                 </div>
               ) : (
                 <>

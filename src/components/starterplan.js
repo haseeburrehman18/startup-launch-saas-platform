@@ -1,7 +1,7 @@
 import React from 'react'
 import { TiTick } from 'react-icons/ti'
 
-function Starterplan({ current, onSelect }) {
+function Starterplan({ current, onSelect, price = "$39" }) {
   return (
     <div className='relative min-h'>
         <div className='flex items-center justify-center absolute top-[-15] w-full '>
@@ -16,7 +16,7 @@ function Starterplan({ current, onSelect }) {
             </div>
             <div className='flex items-center gap-1 mt-3 '>
                 <h1 className='text-3xl text-black font-bold'>
-                    $39
+                    {price}
                 </h1>
                 <p className='text-sm font-semibold text-gray-500 pt-3.5'>
                     /month

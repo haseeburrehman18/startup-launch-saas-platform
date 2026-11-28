@@ -1,7 +1,7 @@
 import React from 'react'
 import { TiTick } from 'react-icons/ti'
 
-function Proplan({ current, onSelect }) {
+function Proplan({ current, onSelect, price = "$99" }) {
   return (
         <div className='rounded-2xl border border-gray-200 p-6 text-white bg-[#18202F] shadow-lg'>
             <div className=''>
@@ -12,7 +12,7 @@ function Proplan({ current, onSelect }) {
             </div>
             <div className='flex items-center gap-1 mt-3 '>
                 <h1 className='text-3xl text-white font-bold'>
-                    $99
+                    {price}
                 </h1>
                 <p className='text-sm font-semibold text-gray-500 pt-3.5'>
                     /month

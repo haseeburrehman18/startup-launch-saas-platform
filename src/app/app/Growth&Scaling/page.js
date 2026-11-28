@@ -7,12 +7,14 @@ import Riskmitigationstrategies from "../../../components/riskmitigationstrategi
 import Scalingbyphases from "../../../components/scalingbyphases";
 import { StartupGate } from "../../../components/StartupProvider";
 import { money } from "../../../lib/format";
+import { useCurrency } from "../../../lib/useCurrency";
 
 function metric(group, index) {
   return group?.metrics?.[index] || {};
 }
 
 function GrowthPage({ plan }) {
+  const currency = useCurrency();
   const trajectory = plan?.trajectory || [];
   const levers = plan?.levers || [];
   const kpis = plan?.kpis || [];
@@ -20,7 +22,7 @@ function GrowthPage({ plan }) {
   const risks = plan?.risks || [];
 
   return (
-    <div className="p-5 bg-gray-100 min-h-screen">
+    <div className="p-5 bg-gray-100 min-h-screen" data-currency={currency}>
       <div className="rounded-2xl border-2 bg-[#FBF4FD] p-5 my-5 border-[#EDDCFF]">
         <h1 className="font-bold text-xl my-2">3-Year Growth Trajectory</h1>
         {trajectory.length === 0 && (
@@ -33,7 +35,7 @@ function GrowthPage({ plan }) {
             <Growthyears
               key={year.year}
               yearname={`Year ${year.year}`}
-              revenueamnt={money(year.revenue)}
+              revenueamnt={money(year.revenue, currency)}
               tcustomers={Number(year.customers || 0).toLocaleString()}
               tcities={year.cities}
             />
@@ -88,7 +90,7 @@ function GrowthPage({ plan }) {
                   phase.months ? `${phase.name} (${phase.months})` : phase.name
                 }
                 description={phase.objective}
-                investmentprice={money(phase.investment)}
+                investmentprice={money(phase.investment, currency)}
                 t1={objectives[0]}
                 t2={objectives[1]}
                 t3={objectives[2]}

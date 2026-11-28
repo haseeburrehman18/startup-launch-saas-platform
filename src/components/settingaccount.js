@@ -6,7 +6,12 @@ import { BiLogOut } from "react-icons/bi";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { api } from "../lib/api";
-import { apiMessage } from "../lib/format";
+import {
+  apiMessage,
+  CURRENCIES,
+  setPreferredCurrency,
+} from "../lib/format";
+import { useCurrency } from "../lib/useCurrency";
 import {
   readNotifications,
   saveNotifications,
@@ -14,6 +19,7 @@ import {
 } from "../lib/clientActions";
 
 function Settingaccount() {
+  const currency = useCurrency();
   const [notes, setNotes] = useState(readNotifications);
   const [form, setForm] = useState({
     currentPassword: "",
@@ -55,6 +61,11 @@ function Settingaccount() {
     const next = { ...notes, [key]: value };
     setNotes(next);
     saveNotifications(next);
+  }
+
+  function updateCurrency(event) {
+    setPreferredCurrency(event.target.value);
+    toast.success("Display currency updated");
   }
 
   async function handleLogout() {
@@ -127,6 +138,29 @@ function Settingaccount() {
                 >
                   {saving ? "Saving..." : "Update Password"}
                 </button>
+              </div>
+              <div className="mt-6">
+                <h1 className="font-bold mb-3">Display Currency</h1>
+                <div className="rounded-2xl bg-[#f4f7fa] p-4">
+                  <label htmlFor="display-currency" className="font-semibold">
+                    Currency for financial amounts
+                  </label>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Backend amounts are treated as PKR and converted using approximate exchange rates.
+                  </p>
+                  <select
+                    id="display-currency"
+                    value={currency}
+                    onChange={updateCurrency}
+                    className="mt-2 block w-full rounded-lg border border-gray-200 bg-white p-3"
+                  >
+                    {CURRENCIES.map((item) => (
+                      <option key={item.code} value={item.code}>
+                        {item.name} ({item.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="mt-6">
                 <h1 className="font-bold mb-3">Notifications</h1>

@@ -5,18 +5,6 @@ import Image from 'next/image';
 import { Sora, Inter, DM_Mono } from 'next/font/google';
 import Footer from '../components/footer';
 
-/* ════════════════════════════════════════════════════════════
-   XORVIA — Build your entire startup from just an idea.
-   Performance-optimised build. All animations preserved.
-
-   - three / gsap / ScrollTrigger are loaded lazily (not in main bundle)
-   - fonts via next/font (no render-blocking @import)
-   - logo via next/image
-   - preloader flash fixed: the inline pre-paint script marks
-     <html class="pre-seen"> so a seen preloader is never painted
-   - no Tailwind config changes required
-   ════════════════════════════════════════════════════════════ */
-
 const sora = Sora({
   subsets: ['latin'],
   weight: ['300', '400', '600', '700'],
@@ -40,7 +28,6 @@ const reduceMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* shared button styles */
 const BTN =
   'btn inline-flex items-center justify-center f-body font-semibold rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] relative overflow-hidden whitespace-nowrap';
 const BTN_FILL =
@@ -58,7 +45,341 @@ const NAV_LINKS = [
   ['#faq', 'FAQ'],
 ];
 
-/* Sample points that spell a word from an offscreen 2D canvas. */
+const THEME_SCRIPT = `
+(function () {
+  var root = document.documentElement;
+  try {
+    var stored = window.localStorage.getItem('xorvia_theme');
+    var theme = stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    if (theme === 'light') {
+      root.classList.add('light');
+      root.style.colorScheme = 'light';
+    } else {
+      root.style.colorScheme = 'dark';
+    }
+  } catch (e) {
+    root.style.colorScheme = 'dark';
+  }
+})();
+`;
+
+const GLOBAL_CSS = `
+:root {
+  --bg: 9 10 15;
+  --bg-alt: 14 17 26;
+  --ink: 241 243 248;
+  --label: 148 163 184;
+  --accent-text: 111 137 255;
+  --cta-mid: 22 30 68;
+  --orb-c: 45 55 120;
+}
+html.light {
+  --bg: 255 255 255;
+  --bg-alt: 246 248 251;
+  --ink: 15 23 42;
+  --label: 71 85 105;
+  --accent-text: 52 78 214;
+  --cta-mid: 224 231 252;
+  --orb-c: 190 200 240;
+}
+html {
+  scroll-behavior: smooth;
+  background: rgb(var(--bg));
+}
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+html.theme-ready body {
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+button {
+  font-family: inherit;
+}
+
+.f-display {
+  font-family: var(--font-sora), system-ui, sans-serif;
+}
+.f-body {
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+.f-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.ti-light {
+  display: none !important;
+}
+html.light .ti-dark {
+  display: none !important;
+}
+html.light .ti-light {
+  display: inline-flex !important;
+}
+
+::selection {
+  background: rgba(74, 108, 247, 0.4);
+  color: rgb(var(--bg));
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+.btn:focus-visible {
+  outline: 2px solid #4a6cf7;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.cta-bg {
+  background-image: linear-gradient(
+    130deg,
+    rgb(var(--bg)),
+    rgb(var(--cta-mid)),
+    rgb(var(--bg-alt)),
+    rgb(var(--bg))
+  );
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 0;
+  height: 1px;
+  background: #4a6cf7;
+  transition: width 0.3s ease;
+}
+.nav-link:hover::after {
+  width: 100%;
+}
+
+.btn-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translateX(-120%);
+  background: linear-gradient(
+    110deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+}
+.btn-fill:hover::after {
+  transform: translateX(120%);
+  transition: transform 0.8s ease;
+}
+
+.hero-item {
+  opacity: 0;
+}
+.hero-content[data-revealed='true'] .hero-item {
+  animation: heroIn 0.9s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+.hero-content[data-revealed='true'] .hero-item:nth-child(2) {
+  animation-delay: 0.22s;
+}
+.hero-content[data-revealed='true'] .hero-item:nth-child(3) {
+  animation-delay: 0.44s;
+}
+.hero-content[data-revealed='true'] .hero-item:nth-child(4) {
+  animation-delay: 0.66s;
+}
+.hero-content[data-revealed='true'] .hero-item:nth-child(5) {
+  animation-delay: 0.88s;
+}
+@keyframes heroIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.js-anim [data-item],
+.js-anim [data-rise],
+.js-anim .w {
+  opacity: 0;
+}
+
+.preloader.is-exit {
+  animation: preExit 0.6s ease forwards;
+}
+.preloader.is-exit .pre-logo {
+  transform: scale(1.18);
+  transition: transform 0.6s ease;
+}
+.pre-ring {
+  border: 2px solid rgb(var(--ink) / 10%);
+  border-top-color: #4a6cf7;
+  border-right-color: #9d6cff;
+  animation: preSpin 1.1s linear infinite;
+}
+.pre-glow {
+  background: radial-gradient(circle, rgba(124, 108, 255, 0.38), transparent 70%);
+  animation: prePulse 1.8s ease-in-out infinite;
+}
+.pre-mark {
+  filter: drop-shadow(0 0 10px rgba(124, 108, 255, 0.45));
+  animation: preMark 1.8s ease-in-out infinite;
+}
+.pre-bar {
+  display: block;
+  width: 160px;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgb(var(--ink) / 12%);
+}
+.pre-bar-fill {
+  display: block;
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, #4a6cf7, #9d6cff);
+  box-shadow: 0 0 8px rgba(74, 108, 247, 0.5);
+  animation: preSlide 1.2s ease-in-out infinite;
+}
+@keyframes preSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes prePulse {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+@keyframes preMark {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.07);
+  }
+}
+@keyframes preSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+@keyframes preExit {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.orb {
+  will-change: transform;
+}
+.orb-a {
+  animation: drift1 30s ease-in-out infinite;
+}
+.orb-b {
+  animation: drift2 34s ease-in-out infinite;
+}
+.orb-c {
+  animation: drift1 38s ease-in-out infinite;
+}
+@keyframes drift1 {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(60px, 40px);
+  }
+}
+@keyframes drift2 {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-50px, -40px);
+  }
+}
+
+.marquee-track {
+  will-change: transform;
+  animation: marquee 40s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes grad {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .hero-item,
+  [data-item],
+  [data-rise],
+  .w,
+  .quote-attr {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .quote-rule {
+    width: 80px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    font-size: 16px;
+  }
+  .btn {
+    min-height: 44px;
+  }
+  button,
+  a,
+  summary {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  .orb {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .btn {
+    min-height: 40px;
+  }
+}
+`;
+
 function sampleWordPoints(word, count, family) {
   if (typeof document === 'undefined') return [];
   const canvas = document.createElement('canvas');
@@ -93,7 +414,6 @@ function sampleWordPoints(word, count, family) {
   return pts;
 }
 
-/* ════════════════════════ THEME TOGGLE ICONS ════════════════════════ */
 function SunIcon() {
   return (
     <svg
@@ -127,11 +447,19 @@ function MoonIcon() {
     </svg>
   );
 }
+function ThemeIcons() {
+  return (
+    <>
+      <span className="ti-dark inline-flex">
+        <SunIcon />
+      </span>
+      <span className="ti-light inline-flex">
+        <MoonIcon />
+      </span>
+    </>
+  );
+}
 
-/* ════════════════════════ HERO PARTICLES ════════════════════════
-   Same animation (drift → converge → breathe). Three.js is loaded
-   after first paint, the loop pauses when the hero is off-screen,
-   and the scene is created ONCE. */
 function HeroCanvas({ onReady }) {
   const mountRef = useRef(null);
   const readyRef = useRef(onReady);
@@ -150,15 +478,12 @@ function HeroCanvas({ onReady }) {
       const THREE = await import('three');
       if (cancelled) return;
 
-      /* make sure the next/font family is ready before sampling */
       const family =
         getComputedStyle(mount).getPropertyValue('--font-sora').trim() ||
         'Arial';
       try {
         await document.fonts.load(`700 240px ${family}`, 'XORVIA');
-      } catch (e) {
-        /* fall back to Arial */
-      }
+      } catch (e) {}
       if (cancelled) return;
 
       const COUNT = window.innerWidth < 768 ? 500 : 800;
@@ -186,9 +511,9 @@ function HeroCanvas({ onReady }) {
       const starts = [];
       const homes = [];
 
-      const cA = new THREE.Color('#4A6CF7'); // crystal blue
-      const cB = new THREE.Color('#7A5CFF'); // mid violet
-      const cC = new THREE.Color('#9D6CFF'); // amethyst
+      const cA = new THREE.Color('#4A6CF7');
+      const cB = new THREE.Color('#7A5CFF');
+      const cC = new THREE.Color('#9D6CFF');
 
       for (let i = 0; i < COUNT; i++) {
         const sx = (Math.random() - 0.5) * 70;
@@ -216,7 +541,6 @@ function HeroCanvas({ onReady }) {
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
-      // soft round sprite
       const sprite = (() => {
         const s = document.createElement('canvas');
         s.width = 64;
@@ -244,7 +568,6 @@ function HeroCanvas({ onReady }) {
       const points = new THREE.Points(geo, mat);
       scene.add(points);
 
-      /* pause rendering while the hero is off-screen */
       let visible = true;
       const io = new IntersectionObserver(
         ([entry]) => {
@@ -309,14 +632,12 @@ function HeroCanvas({ onReady }) {
       };
     };
 
-    /* start after first paint so it never competes with LCP */
     const idle =
       window.requestIdleCallback ||
       ((cb) => window.setTimeout(cb, 200));
     const cancelIdle = window.cancelIdleCallback || window.clearTimeout;
     const handle = idle(() => {
       start().catch(() => {
-        /* WebGL unavailable — the page still works without particles */
         readyRef.current?.();
       });
     });
@@ -338,62 +659,73 @@ function HeroCanvas({ onReady }) {
   );
 }
 
-/* ════════════════════════════ PAGE ════════════════════════════ */
 export default function Page() {
   const [showPre, setShowPre] = useState(true);
+  const [preExit, setPreExit] = useState(false);
   const [revealHero, setRevealHero] = useState(false);
   const [navScrolled, setNavScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
-  const [theme, setTheme] = useState('dark');
 
   const handleReady = useCallback(() => setRevealHero(true), []);
 
-  /* theme — sync React state with whatever the inline no-flash
-     script (rendered below) already applied to <html> on load */
   useEffect(() => {
-    if (typeof document === 'undefined') return;
-    setTheme(
-      document.documentElement.classList.contains('light') ? 'light' : 'dark'
-    );
+    const id = requestAnimationFrame(() => {
+      document.documentElement.classList.add('theme-ready');
+    });
+    return () => cancelAnimationFrame(id);
   }, []);
 
   const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    if (typeof document !== 'undefined') {
-      document.documentElement.classList.toggle('light', next === 'light');
-    }
-    if (typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem('xorvia_theme', next);
-      } catch (e) {
-        /* localStorage unavailable — theme just won't persist */
-      }
-    }
+    const root = document.documentElement;
+    const next = root.classList.contains('light') ? 'dark' : 'light';
+    root.classList.toggle('light', next === 'light');
+    root.style.colorScheme = next;
+    try {
+      window.localStorage.setItem('xorvia_theme', next);
+    } catch (e) {}
   };
 
-  /* preloader — once per session.
-     The inline script below already adds html.pre-seen before the
-     first paint, so on reloads the preloader is never drawn. */
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (document.documentElement.classList.contains('pre-seen')) {
-      setShowPre(false);
-      return;
+
+    const MIN_SHOW = 900;
+    const MAX_WAIT = 10000;
+    const startedAt = performance.now();
+    let finished = false;
+    let tShow;
+    let tExit;
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      const wait = Math.max(0, MIN_SHOW - (performance.now() - startedAt));
+      tShow = setTimeout(() => {
+        setPreExit(true);
+        tExit = setTimeout(() => setShowPre(false), 600);
+      }, wait);
+    };
+
+    const onLoaded = () => {
+      const fontsReady = document.fonts?.ready ?? Promise.resolve();
+      fontsReady.then(finish, finish);
+    };
+
+    if (document.readyState === 'complete') {
+      onLoaded();
+    } else {
+      window.addEventListener('load', onLoaded);
     }
-    const t = setTimeout(() => {
-      try {
-        sessionStorage.setItem('xorvia_seen', '1');
-      } catch (e) {
-        /* ignore */
-      }
-      setShowPre(false);
-    }, 2200);
-    return () => clearTimeout(t);
+    const safety = setTimeout(finish, MAX_WAIT);
+
+    return () => {
+      window.removeEventListener('load', onLoaded);
+      clearTimeout(safety);
+      clearTimeout(tShow);
+      clearTimeout(tExit);
+    };
   }, []);
 
-  /* nav scrolled state */
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onScroll = () => setNavScrolled(window.scrollY > 80);
@@ -402,23 +734,20 @@ export default function Page() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  /* lock body scroll when mobile menu open */
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    document.body.style.overflow = menuOpen ? 'hidden' : '';
+    document.body.style.overflow = menuOpen || showPre ? 'hidden' : '';
     return () => {
       document.body.style.overflow = '';
     };
-  }, [menuOpen]);
+  }, [menuOpen, showPre]);
 
-  /* hero reveal safety net: if WebGL/three is slow, never keep the
-     headline hidden for more than ~1.8s (protects LCP) */
   useEffect(() => {
+    if (!preExit) return;
     const t = setTimeout(() => setRevealHero(true), 1800);
     return () => clearTimeout(t);
-  }, []);
+  }, [preExit]);
 
-  /* reduced motion: detect after mount (avoids hydration mismatch) */
   useEffect(() => {
     if (reduceMotion()) {
       setPrefersReduced(true);
@@ -426,15 +755,11 @@ export default function Page() {
     }
   }, []);
 
-  /* mark that JS animations are active (CSS hides reveal targets
-     until GSAP animates them; removed again if GSAP fails to load) */
   useEffect(() => {
     if (reduceMotion()) return;
     document.documentElement.classList.add('js-anim');
   }, []);
 
-  /* scroll-triggered reveals — GSAP loaded lazily, only after the
-     preloader has finished */
   useEffect(() => {
     if (typeof window === 'undefined' || reduceMotion() || showPre) return;
 
@@ -522,14 +847,12 @@ export default function Page() {
           });
         });
 
-        /* fonts can shift layout — recompute trigger positions */
         if (document.fonts?.ready) {
           document.fonts.ready.then(() => {
             if (!cancelled) ScrollTrigger.refresh();
           });
         }
       } catch (e) {
-        /* if GSAP fails, never leave content hidden */
         document.documentElement.classList.remove('js-anim');
       }
     })();
@@ -551,45 +874,40 @@ export default function Page() {
     <div
       className={`${sora.variable} ${inter.variable} ${dmMono.variable} f-body font-light`}
     >
-      {/* Runs before paint: applies saved/system theme AND marks the
-          preloader as already seen, so there is no flash of either */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-            (function () {
-              try {
-                var stored = window.localStorage.getItem('xorvia_theme');
-                var theme = stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-                if (theme === 'light') document.documentElement.classList.add('light');
-              } catch (e) {}
-              try {
-                if (window.sessionStorage.getItem('xorvia_seen')) {
-                  document.documentElement.classList.add('pre-seen');
-                }
-              } catch (e) {}
-            })();
-          `,
-        }}
-      />
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
 
-      {/* ───────── PRELOADER ───────── */}
       {showPre && (
         <div
-          className="preloader fixed inset-0 z-[1000] bg-[rgb(var(--bg))] flex items-center justify-center"
-          aria-hidden="true"
+          className={`preloader fixed inset-0 z-[1000] bg-[rgb(var(--bg))] flex items-center justify-center ${
+            preExit ? 'is-exit' : ''
+          }`}
+          role="status"
+          aria-label="Loading"
         >
-          <div className="flex flex-col items-center gap-[1.4rem]">
-            <span className="f-mono tracking-[0.5em] text-[1rem] text-[rgb(var(--ink))] pl-[0.5em]">
-              XORVIA
-            </span>
-            <span className="w-[200px] h-px bg-[rgb(var(--ink)/12%)] overflow-hidden block">
-              <span className="pre-fill block h-full w-0 bg-[#4a6cf7] shadow-[0_0_8px_rgba(74,108,247,0.5)]" />
+          <div className="flex flex-col items-center gap-[1.8rem]">
+            <div className="pre-logo relative w-[96px] h-[96px] flex items-center justify-center">
+              <span className="pre-ring absolute inset-0 rounded-full" />
+              <span className="pre-glow absolute inset-[18%] rounded-full" />
+              <Image
+                src="/images/logo.png"
+                alt=""
+                width={56}
+                height={56}
+                priority
+                className="pre-mark relative w-[56px] h-[56px] object-contain"
+              />
+            </div>
+            <span className="pre-bar">
+              <span className="pre-bar-fill" />
             </span>
           </div>
         </div>
       )}
+      <noscript>
+        <style>{'.preloader{display:none !important}'}</style>
+      </noscript>
 
-      {/* ───────── NAV ───────── */}
       <header
         className={`fixed top-0 left-0 w-full z-[100] flex items-center justify-between transition-all duration-[400ms] ease-[ease] ${
           navScrolled
@@ -626,12 +944,10 @@ export default function Page() {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={
-              theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
-            }
+            aria-label="Toggle theme"
             className="theme-toggle inline-flex items-center justify-center w-9 h-9 rounded-full border border-[rgb(var(--ink)/12%)] text-[rgb(var(--ink))] bg-transparent cursor-pointer transition-colors duration-300 hover:border-[#4a6cf7] hover:bg-[#4a6cf7]/[0.08]"
           >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            <ThemeIcons />
           </button>
           <a href="/auth/Login" className={`${BTN} ${BTN_GHOST} ${BTN_SM}`}>
             Sign in
@@ -652,7 +968,6 @@ export default function Page() {
         </button>
       </header>
 
-      {/* mobile menu */}
       <div
         className={`fixed inset-0 z-[200] bg-[rgb(var(--bg)/97%)] backdrop-blur-sm flex flex-col items-center justify-center gap-[1.6rem] transition-transform duration-[450ms] ease-[ease] overflow-y-auto pt-20 pb-8 max-[480px]:gap-[1.2rem] max-[480px]:pt-16 ${
           menuOpen ? 'translate-x-0 visible' : 'translate-x-full invisible'
@@ -688,20 +1003,21 @@ export default function Page() {
         <button
           type="button"
           onClick={toggleTheme}
+          aria-label="Toggle theme"
           className="theme-toggle inline-flex items-center gap-[0.6rem] f-body font-semibold text-[0.95rem] text-[rgb(var(--ink)/78%)] bg-transparent border border-[rgb(var(--ink)/12%)] rounded-full py-[0.6rem] px-[1.4rem] cursor-pointer transition-colors duration-300 hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))]"
         >
-          {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          <ThemeIcons />
+          <span className="ti-dark">Light mode</span>
+          <span className="ti-light">Dark mode</span>
         </button>
       </div>
 
       <main id="top">
-        {/* ───────── HERO ───────── */}
         <section className="relative min-h-screen flex flex-col items-center justify-start bg-[rgb(var(--bg))] overflow-hidden pb-16 max-[768px]:pb-12 max-[480px]:pb-8">
           <div className="orb orb-a absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%]" />
           <div className="orb orb-b absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[360px] h-[360px] [background:radial-gradient(circle,#9d6cff,transparent_70%)] bottom-[-15%] right-[-8%]" />
           <div className="orb orb-c absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,rgb(var(--orb-c)),transparent_70%)] top-[40%] right-[20%]" />
-          <HeroCanvas onReady={handleReady} />
+          {preExit && <HeroCanvas onReady={handleReady} />}
 
           {prefersReduced && (
             <div className="absolute top-[22vh] z-0 f-display font-bold text-[clamp(3rem,12vw,9rem)] [background:linear-gradient(100deg,#4a6cf7,#9d6cff)] bg-clip-text text-transparent">
@@ -744,7 +1060,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── HOW IT WORKS ───────── */}
         <section
           className="py-28 relative overflow-hidden bg-[rgb(var(--bg-alt))] max-[768px]:py-20 max-[480px]:py-16"
           id="how"
@@ -797,7 +1112,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── WHAT YOU GET (8 deliverables) ───────── */}
         <section
           className="py-28 relative overflow-hidden max-[768px]:py-20 max-[480px]:py-16"
           id="delivers"
@@ -838,7 +1152,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── PULL QUOTE ───────── */}
         <section className="py-28 relative overflow-hidden min-h-[80vh] flex items-center justify-center bg-[rgb(var(--bg))] max-[768px]:py-20 max-[768px]:min-h-0 max-[480px]:py-16">
           <div className="orb orb-a absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%] max-[768px]:w-[300px] max-[768px]:h-[300px]" />
           <div className="orb orb-c absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,rgb(var(--orb-c)),transparent_70%)] top-[40%] right-[20%] max-[768px]:w-[250px] max-[768px]:h-[250px]" />
@@ -856,7 +1169,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── WHY XORVIA (6 tiles) ───────── */}
         <section
           className="py-28 relative overflow-hidden bg-[rgb(var(--bg-alt))] max-[768px]:py-20 max-[480px]:py-16"
           id="why"
@@ -897,7 +1209,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── PRICING ───────── */}
         <section
           className="py-28 relative overflow-hidden max-[768px]:py-20 max-[480px]:py-16"
           id="pricing"
@@ -973,7 +1284,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── FAQ ───────── */}
         <section
           className="py-28 relative overflow-hidden bg-[rgb(var(--bg-alt))] max-[768px]:py-20 max-[480px]:py-16"
           id="faq"
@@ -1013,7 +1323,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── SOCIAL PROOF ───────── */}
         <section className="py-28 relative overflow-hidden text-center bg-[rgb(var(--bg))] max-[768px]:py-20 max-[480px]:py-16">
           <p
             className="text-[clamp(1.05rem,2vw,1.35rem)] text-[rgb(var(--ink)/80%)] mb-14 leading-[1.6] px-4 max-[480px]:text-[1rem] max-[480px]:mb-10"
@@ -1040,7 +1349,6 @@ export default function Page() {
           </div>
         </section>
 
-        {/* ───────── FINAL CTA ───────── */}
         <section className="cta-bg py-28 relative overflow-hidden min-h-[90vh] flex items-center justify-center bg-[length:300%_300%] animate-[grad_20s_ease_infinite] max-[768px]:py-20 max-[480px]:py-16 max-[480px]:min-h-0">
           <div
             className="text-center flex flex-col items-center gap-[1.3rem] px-6 max-[480px]:px-4 max-[480px]:gap-[1rem]"
@@ -1075,287 +1383,11 @@ export default function Page() {
         </section>
       </main>
 
-      {/* ───────── FOOTER ───────── */}
       <Footer />
-
-      {/* ──────────────────────────────────────────────────────────
-          Minimal global CSS — ONLY what Tailwind utilities cannot
-          express: theme tokens, pseudo-elements, keyframes, font
-          helper classes, and reduced-motion overrides.
-          ────────────────────────────────────────────────────────── */}
-      <style jsx global>{`
-        :root {
-          /* dark theme (default) — RGB triplets so Tailwind's
-             rgb(var(--x)/NN%) opacity syntax works */
-          --bg: 9 10 15;
-          --bg-alt: 14 17 26;
-          --ink: 241 243 248;
-          --label: 148 163 184;
-          --accent-text: 111 137 255;
-          --cta-mid: 22 30 68;
-          --orb-c: 45 55 120;
-        }
-        html.light {
-          --bg: 255 255 255;
-          --bg-alt: 246 248 251;
-          --ink: 15 23 42;
-          --label: 71 85 105;
-          --accent-text: 52 78 214;
-          --cta-mid: 224 231 252;
-          --orb-c: 190 200 240;
-        }
-        html {
-          scroll-behavior: smooth;
-        }
-        body {
-          background: rgb(var(--bg));
-          color: rgb(var(--ink));
-          font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-          -webkit-font-smoothing: antialiased;
-          overflow-x: hidden;
-          transition: background-color 0.4s ease, color 0.4s ease;
-        }
-        button {
-          font-family: inherit;
-        }
-
-        /* font helpers (next/font variables are set on the page wrapper) */
-        .f-display {
-          font-family: var(--font-sora), system-ui, sans-serif;
-        }
-        .f-body {
-          font-family: var(--font-inter), system-ui, sans-serif;
-        }
-        .f-mono {
-          font-family: var(--font-mono), ui-monospace, monospace;
-        }
-
-        ::selection {
-          background: rgba(74, 108, 247, 0.4);
-          color: rgb(var(--bg));
-        }
-        a:focus-visible,
-        button:focus-visible,
-        summary:focus-visible,
-        .btn:focus-visible {
-          outline: 2px solid #4a6cf7;
-          outline-offset: 3px;
-          border-radius: 2px;
-        }
-
-        /* final CTA gradient background */
-        .cta-bg {
-          background-image: linear-gradient(
-            130deg,
-            rgb(var(--bg)),
-            rgb(var(--cta-mid)),
-            rgb(var(--bg-alt)),
-            rgb(var(--bg))
-          );
-        }
-
-        /* nav underline (::after pseudo-element) */
-        .nav-link::after {
-          content: '';
-          position: absolute;
-          left: 0;
-          bottom: -2px;
-          width: 0;
-          height: 1px;
-          background: #4a6cf7;
-          transition: width 0.3s ease;
-        }
-        .nav-link:hover::after {
-          width: 100%;
-        }
-
-        /* button shine sweep (::after pseudo-element) */
-        .btn-fill::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          transform: translateX(-120%);
-          background: linear-gradient(
-            110deg,
-            transparent,
-            rgba(255, 255, 255, 0.28),
-            transparent
-          );
-        }
-        .btn-fill:hover::after {
-          transform: translateX(120%);
-          transition: transform 0.8s ease;
-        }
-
-        /* hero reveal (replaces the GSAP hero tween: same 24px rise,
-           0.9s, 0.22s stagger, power3.out easing) */
-        .hero-item {
-          opacity: 0;
-        }
-        .hero-content[data-revealed='true'] .hero-item {
-          animation: heroIn 0.9s cubic-bezier(0.215, 0.61, 0.355, 1) both;
-        }
-        .hero-content[data-revealed='true'] .hero-item:nth-child(2) {
-          animation-delay: 0.22s;
-        }
-        .hero-content[data-revealed='true'] .hero-item:nth-child(3) {
-          animation-delay: 0.44s;
-        }
-        .hero-content[data-revealed='true'] .hero-item:nth-child(4) {
-          animation-delay: 0.66s;
-        }
-        .hero-content[data-revealed='true'] .hero-item:nth-child(5) {
-          animation-delay: 0.88s;
-        }
-        @keyframes heroIn {
-          from {
-            opacity: 0;
-            transform: translateY(24px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        /* scroll-reveal initial states (GSAP animates them in) */
-        .js-anim [data-item],
-        .js-anim [data-rise],
-        .js-anim .w {
-          opacity: 0;
-        }
-
-        /* preloader fill + exit (keyframes) */
-        .preloader {
-          animation: preExit 0.5s ease 1.7s forwards;
-        }
-        .pre-fill {
-          animation: preFill 1.8s ease forwards;
-        }
-        /* already seen this session: never paint the preloader at all
-           (class is added by the inline script before first paint) */
-        html.pre-seen .preloader {
-          display: none !important;
-        }
-        @keyframes preFill {
-          to {
-            width: 100%;
-          }
-        }
-        @keyframes preExit {
-          to {
-            opacity: 0;
-            transform: translateY(-100%);
-            visibility: hidden;
-          }
-        }
-
-        /* orb drift (keyframes) */
-        .orb {
-          will-change: transform;
-        }
-        .orb-a {
-          animation: drift1 30s ease-in-out infinite;
-        }
-        .orb-b {
-          animation: drift2 34s ease-in-out infinite;
-        }
-        .orb-c {
-          animation: drift1 38s ease-in-out infinite;
-        }
-        @keyframes drift1 {
-          0%,
-          100% {
-            transform: translate(0, 0);
-          }
-          50% {
-            transform: translate(60px, 40px);
-          }
-        }
-        @keyframes drift2 {
-          0%,
-          100% {
-            transform: translate(0, 0);
-          }
-          50% {
-            transform: translate(-50px, -40px);
-          }
-        }
-
-        /* marquee + gradient (keyframes) */
-        .marquee-track {
-          will-change: transform;
-          animation: marquee 40s linear infinite;
-        }
-        @keyframes marquee {
-          to {
-            transform: translateX(-50%);
-          }
-        }
-        @keyframes grad {
-          0%,
-          100% {
-            background-position: 0% 50%;
-          }
-          50% {
-            background-position: 100% 50%;
-          }
-        }
-
-        /* reduced motion overrides */
-        @media (prefers-reduced-motion: reduce) {
-          * {
-            animation: none !important;
-            transition: none !important;
-          }
-          .preloader {
-            display: none;
-          }
-          .hero-item,
-          [data-item],
-          [data-rise],
-          .w,
-          .quote-attr {
-            opacity: 1 !important;
-            transform: none !important;
-          }
-          .quote-rule {
-            width: 80px !important;
-          }
-        }
-
-        /* Mobile optimizations */
-        @media (max-width: 480px) {
-          body {
-            font-size: 16px;
-          }
-          .btn {
-            min-height: 44px;
-          }
-          button,
-          a,
-          summary {
-            min-height: 44px;
-            touch-action: manipulation;
-          }
-          .orb {
-            display: none !important;
-          }
-        }
-
-        /* Tablet optimizations */
-        @media (max-width: 768px) {
-          .btn {
-            min-height: 40px;
-          }
-        }
-      `}</style>
     </div>
   );
 }
 
-/* ════════════════ inline SVG icons ════════════════ */
 const I = {
   search: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
