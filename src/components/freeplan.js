@@ -1,7 +1,7 @@
 import React from 'react'
 import { TiTick } from 'react-icons/ti'
 
-function Freeplan() {
+function Freeplan({ current, onSelect }) {
     return (
         <div className='rounded-2xl border border-gray-200 p-6 bg-white shadow-lg'>
             <div className=''>
@@ -18,9 +18,9 @@ function Freeplan() {
                     /month
                 </p>
             </div>
-            <div className='bg-[#F3F4F6] font-bold rounded-lg flex justify-center mx-5 my-8 p-1.5'>
-               Get Started Free
-            </div>
+            <button type="button" onClick={onSelect} className='bg-[#F3F4F6] font-bold rounded-lg flex justify-center mx-5 my-8 p-1.5 cursor-pointer'>
+               {current ? "Current plan" : "Get Started Free"}
+            </button>
             <h1 className='font-bold'>What's included:</h1>
             <div className=' text-black font-semibold'>
                 <div className='flex text-sm text-gray-500 ml-2 my-3'>

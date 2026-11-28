@@ -1,7 +1,7 @@
 import React from 'react'
 import { TiTick } from 'react-icons/ti'
 
-function Starterplan() {
+function Starterplan({ current, onSelect }) {
   return (
     <div className='relative min-h'>
         <div className='flex items-center justify-center absolute top-[-15] w-full '>
@@ -16,15 +16,15 @@ function Starterplan() {
             </div>
             <div className='flex items-center gap-1 mt-3 '>
                 <h1 className='text-3xl text-black font-bold'>
-                    $49
+                    $39
                 </h1>
                 <p className='text-sm font-semibold text-gray-500 pt-3.5'>
                     /month
                 </p>
             </div>
-            <div className='bg-[#08B6CE] font-bold rounded-lg text-white flex justify-center mx-5 my-8 p-1.5'>
-               Upgrade to Plus
-            </div>
+            <button type="button" onClick={onSelect} className='bg-[#08B6CE] font-bold rounded-lg text-white flex justify-center mx-5 my-8 p-1.5 cursor-pointer'>
+               {current ? "Current plan" : "Upgrade to Plus"}
+            </button>
             <h1 className='font-bold'>Unlock the Full Experience:</h1>
             <div className=' text-black font-semibold'>
                 <div className='flex text-sm text-gray-500 ml-2 my-3'>

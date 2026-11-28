@@ -1,6 +1,12 @@
 import React from 'react'
 
-function Marketingcontentcalender() {
+function statusClass(status) {
+  if (status === "Draft") return "text-orange-700 bg-[#FFF7ED]";
+  if (status === "Published") return "text-blue-600 bg-[#f1f6fd]";
+  return "text-green-700 bg-[#F0FDF4]";
+}
+
+function Marketingcontentcalender({ items = [] }) {
   return (
     <div className='overflow-scroll'>
       <table className='min-w-full text-left text-[#394157]'>
@@ -15,122 +21,28 @@ function Marketingcontentcalender() {
           <hr className='text-gray-500 -w-full'/>
         </thead>
         <tbody>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 1</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>Instagram</span>
-            </td>
-            <td className='p-3 '>Established brand, wide coverage</td>
-            <td className='p-3 '>Higher prices, limited eco-focus</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-green-700 bg-[#F0FDF4]'>
-                Scheduled
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 2</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>Email</span>
-            </td>
-            <td className='p-3 '>Strong sustainability message</td>
-            <td className='p-3 '>Small delivery area, slow service</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-green-700 bg-[#F0FDF4]'>
-                Scheduled
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 3</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>TikTok</span>
-            </td>
-            <td className='p-3 '>Fast delivery, low prices</td>
-            <td className='p-3 '>No sustainability focus</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-orange-700 bg-[#FFF7ED]'>
-                Draft
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 4</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>Blog</span>
-            </td>
-            <td className='p-3 '>Quality food, reliable</td>
-            <td className='p-3 '>Traditional packiging</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-blue-600 bg-[#f1f6fd]'>
-                Medium
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 5</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>Instagram</span>
-            </td>
-            <td className='p-3 '>Quality food, reliable</td>
-            <td className='p-3 '>Traditional packiging</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-green-700 bg-[#F0FDF4]'>
-                Scheduled
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 6</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>Facebook</span>
-            </td>
-            <td className='p-3 '>Quality food, reliable</td>
-            <td className='p-3 '>Traditional packiging</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-green-700 bg-[#F0FDF4]'>
-                Scheduled
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 7</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>Email</span>
-            </td>
-            <td className='p-3 '>Quality food, reliable</td>
-            <td className='p-3 '>Traditional packiging</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-green-700 bg-[#F0FDF4]'>
-                Scheduled
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 8</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>TikTok</span>
-            </td>
-            <td className='p-3 '>Quality food, reliable</td>
-            <td className='p-3 '>Traditional packiging</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-green-700 bg-[#F0FDF4]'>
-                Scheduled
-              </span>
-            </td>
-          </tr>
-          <tr className='text-gray-500'>
-            <td className='p-3  text-black font-semibold'>Day 9</td>
-            <td className='p-3'>
-              <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>Instagram</span>
-            </td>            <td className='p-3 '>Quality food, reliable</td>
-            <td className='p-3 '>Traditional packiging</td>
-            <td className='p-3 '>
-              <span className='px-2 font-semibold rounded-xl text-orange-700 bg-[#FFF7ED]'>
-                Draft
-              </span>
-            </td>
-          </tr>
+          {items.length === 0 && (
+            <tr>
+              <td className='p-3 text-sm text-gray-500' colSpan={5}>
+                Content calendar will appear after marketing is generated.
+              </td>
+            </tr>
+          )}
+          {items.map((item, index) => (
+            <tr className='text-gray-500' key={`${item.day}-${item.platform}-${index}`}>
+              <td className='p-3  text-black font-semibold'>Day {item.day}</td>
+              <td className='p-3'>
+                <span className='py-1 px-2 bg-[#F3F4F6] rounded-md'>{item.platform}</span>
+              </td>
+              <td className='p-3 '>{item.contentType}</td>
+              <td className='p-3 '>{item.topic}</td>
+              <td className='p-3 '>
+                <span className={`px-2 font-semibold rounded-xl ${statusClass(item.status)}`}>
+                  {item.status}
+                </span>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

@@ -1,41 +1,74 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import * as THREE from 'three';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { Sora, Inter, DM_Mono } from 'next/font/google';
 import Footer from '../components/footer';
 
 /* ════════════════════════════════════════════════════════════
    XORVIA — Build your entire startup from just an idea.
-   Tailwind-converted version. Design, colors, animations,
-   and placement are identical to the original CSS build.
+   Performance-optimised build. All animations preserved.
 
-   IMPORTANT — make these available to Tailwind:
-   1) Add the keyframes + colors to tailwind.config.js (block at
-      the very bottom of this file, copy it in).
-   2) Keep the small <style jsx global> block — it only holds
-      things Tailwind utilities cannot express identically:
-      pseudo-elements (::after shine + underline), the GSAP
-      reveal initial states, ::selection, details marker reset,
-      font imports, and the reduced-motion overrides.
+   - three / gsap / ScrollTrigger are loaded lazily (not in main bundle)
+   - fonts via next/font (no render-blocking @import)
+   - logo via next/image
+   - preloader flash fixed: the inline pre-paint script marks
+     <html class="pre-seen"> so a seen preloader is never painted
+   - no Tailwind config changes required
    ════════════════════════════════════════════════════════════ */
+
+const sora = Sora({
+  subsets: ['latin'],
+  weight: ['300', '400', '600', '700'],
+  display: 'swap',
+  variable: '--font-sora',
+});
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['300', '400', '600'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+const dmMono = DM_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  display: 'swap',
+  variable: '--font-mono',
+});
 
 const reduceMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/* shared button styles */
+const BTN =
+  'btn inline-flex items-center justify-center f-body font-semibold rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] relative overflow-hidden whitespace-nowrap';
+const BTN_FILL =
+  'btn-fill border border-transparent text-white bg-[#3d5ee8] shadow-[0_1px_2px_rgba(0,0,0,0.3)] hover:bg-[#4a6cf7] hover:shadow-[0_4px_14px_rgba(74,108,247,0.35)]';
+const BTN_GHOST =
+  'btn-ghost border border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent hover:border-[#4a6cf7] hover:bg-[#4a6cf7]/[0.08]';
+const BTN_SM = 'text-[0.85rem] py-[0.6rem] px-[1.3rem]';
+const BTN_LG =
+  'text-[0.95rem] py-[0.85rem] px-[1.8rem] max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]';
+
+const NAV_LINKS = [
+  ['#how', 'How it works'],
+  ['#delivers', 'What you get'],
+  ['#pricing', 'Pricing'],
+  ['#faq', 'FAQ'],
+];
+
 /* Sample points that spell a word from an offscreen 2D canvas. */
-function sampleWordPoints(word, count) {
+function sampleWordPoints(word, count, family) {
   if (typeof document === 'undefined') return [];
   const canvas = document.createElement('canvas');
   const W = 1400;
   const H = 360;
   canvas.width = W;
   canvas.height = H;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.fillStyle = '#fff';
-  ctx.font = '700 240px Sora, Arial, sans-serif';
+  ctx.font = `700 240px ${family}, Arial, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(word, W / 2, H / 2 + 10);
@@ -47,6 +80,7 @@ function sampleWordPoints(word, count) {
       if (data[(y * W + x) * 4 + 3] > 128) hits.push([x, y]);
     }
   }
+  if (!hits.length) return [];
   const pts = [];
   for (let i = 0; i < count; i++) {
     const [hx, hy] = hits[Math.floor(Math.random() * hits.length)];
@@ -94,154 +128,206 @@ function MoonIcon() {
   );
 }
 
-/* ════════════════════════ HERO PARTICLES ════════════════════════ */
-function HeroCanvas({ onSettled }) {
+/* ════════════════════════ HERO PARTICLES ════════════════════════
+   Same animation (drift → converge → breathe). Three.js is loaded
+   after first paint, the loop pauses when the hero is off-screen,
+   and the scene is created ONCE. */
+function HeroCanvas({ onReady }) {
   const mountRef = useRef(null);
+  const readyRef = useRef(onReady);
+  readyRef.current = onReady;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (reduceMotion()) {
-      onSettled?.();
-      return;
-    }
-
+    if (typeof window === 'undefined' || reduceMotion()) return;
     const mount = mountRef.current;
     if (!mount) return;
 
-    const COUNT = 800;
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
-      60,
-      mount.clientWidth / mount.clientHeight,
-      0.1,
-      1000
-    );
-    camera.position.z = 40;
+    let cancelled = false;
+    let raf = 0;
+    let cleanup = null;
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(mount.clientWidth, mount.clientHeight);
-    mount.appendChild(renderer.domElement);
+    const start = async () => {
+      const THREE = await import('three');
+      if (cancelled) return;
 
-    const targets = sampleWordPoints('XORVIA', COUNT);
-    const positions = new Float32Array(COUNT * 3);
-    const colors = new Float32Array(COUNT * 3);
-    const starts = [];
-    const homes = [];
+      /* make sure the next/font family is ready before sampling */
+      const family =
+        getComputedStyle(mount).getPropertyValue('--font-sora').trim() ||
+        'Arial';
+      try {
+        await document.fonts.load(`700 240px ${family}`, 'XORVIA');
+      } catch (e) {
+        /* fall back to Arial */
+      }
+      if (cancelled) return;
 
-    const cA = new THREE.Color('#4A6CF7'); // crystal blue
-    const cB = new THREE.Color('#7A5CFF'); // mid violet
-    const cC = new THREE.Color('#9D6CFF'); // amethyst
+      const COUNT = window.innerWidth < 768 ? 500 : 800;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        60,
+        mount.clientWidth / mount.clientHeight,
+        0.1,
+        1000
+      );
+      camera.position.z = 40;
 
-    for (let i = 0; i < COUNT; i++) {
-      const sx = (Math.random() - 0.5) * 70;
-      const sy = (Math.random() - 0.5) * 50 - 10;
-      const sz = (Math.random() - 0.5) * 30;
-      starts.push([sx, sy, sz]);
-      positions[i * 3] = sx;
-      positions[i * 3 + 1] = sy;
-      positions[i * 3 + 2] = sz;
+      const renderer = new THREE.WebGLRenderer({
+        alpha: true,
+        antialias: window.innerWidth >= 768,
+        powerPreference: 'high-performance',
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
+      mount.appendChild(renderer.domElement);
 
-      const t = targets[i] || [0, 0, 0];
-      homes.push(t);
+      const targets = sampleWordPoints('XORVIA', COUNT, family);
+      const positions = new Float32Array(COUNT * 3);
+      const colors = new Float32Array(COUNT * 3);
+      const starts = [];
+      const homes = [];
 
-      const mix = (t[0] + 26) / 52;
-      const col =
-        mix < 0.5
-          ? cA.clone().lerp(cB, mix * 2)
-          : cB.clone().lerp(cC, (mix - 0.5) * 2);
-      colors[i * 3] = col.r;
-      colors[i * 3 + 1] = col.g;
-      colors[i * 3 + 2] = col.b;
-    }
+      const cA = new THREE.Color('#4A6CF7'); // crystal blue
+      const cB = new THREE.Color('#7A5CFF'); // mid violet
+      const cC = new THREE.Color('#9D6CFF'); // amethyst
 
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      for (let i = 0; i < COUNT; i++) {
+        const sx = (Math.random() - 0.5) * 70;
+        const sy = (Math.random() - 0.5) * 50 - 10;
+        const sz = (Math.random() - 0.5) * 30;
+        starts.push([sx, sy, sz]);
+        positions[i * 3] = sx;
+        positions[i * 3 + 1] = sy;
+        positions[i * 3 + 2] = sz;
 
-    // soft round sprite
-    const sprite = (() => {
-      const s = document.createElement('canvas');
-      s.width = 64;
-      s.height = 64;
-      const g = s.getContext('2d');
-      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-      grad.addColorStop(0, 'rgba(255,255,255,1)');
-      grad.addColorStop(0.4, 'rgba(200,210,255,0.8)');
-      grad.addColorStop(1, 'rgba(120,140,255,0)');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, 64, 64);
-      return new THREE.CanvasTexture(s);
-    })();
+        const t = targets[i] || [0, 0, 0];
+        homes.push(t);
 
-    const mat = new THREE.PointsMaterial({
-      size: 0.55,
-      map: sprite,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
+        const mix = (t[0] + 26) / 52;
+        const col =
+          mix < 0.5
+            ? cA.clone().lerp(cB, mix * 2)
+            : cB.clone().lerp(cC, (mix - 0.5) * 2);
+        colors[i * 3] = col.r;
+        colors[i * 3 + 1] = col.g;
+        colors[i * 3 + 2] = col.b;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      // soft round sprite
+      const sprite = (() => {
+        const s = document.createElement('canvas');
+        s.width = 64;
+        s.height = 64;
+        const g = s.getContext('2d');
+        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, 'rgba(255,255,255,1)');
+        grad.addColorStop(0.4, 'rgba(200,210,255,0.8)');
+        grad.addColorStop(1, 'rgba(120,140,255,0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(s);
+      })();
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.55,
+        map: sprite,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+
+      const points = new THREE.Points(geo, mat);
+      scene.add(points);
+
+      /* pause rendering while the hero is off-screen */
+      let visible = true;
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          visible = entry.isIntersecting;
+        },
+        { threshold: 0 }
+      );
+      io.observe(mount);
+
+      const t0 = performance.now();
+      const DRIFT = 1000;
+      const CONVERGE = 2200;
+      let readyFired = false;
+
+      const tick = (now) => {
+        raf = requestAnimationFrame(tick);
+        if (!visible) return;
+        const el = now - t0;
+        const pos = geo.attributes.position.array;
+
+        if (el < DRIFT) {
+          for (let i = 0; i < COUNT; i++) pos[i * 3 + 1] += 0.02;
+        } else {
+          if (!readyFired) {
+            readyFired = true;
+            readyRef.current?.();
+          }
+          const k = Math.min((el - DRIFT) / CONVERGE, 1);
+          const ease = 1 - Math.pow(1 - k, 3);
+          for (let i = 0; i < COUNT; i++) {
+            const s = starts[i];
+            const h = homes[i];
+            const breathe = k >= 1 ? Math.sin(el / 600 + i) * 0.06 : 0;
+            pos[i * 3] = s[0] + (h[0] - s[0]) * ease;
+            pos[i * 3 + 1] = s[1] + (h[1] - s[1]) * ease + breathe;
+            pos[i * 3 + 2] = s[2] + (h[2] - s[2]) * ease;
+          }
+        }
+        geo.attributes.position.needsUpdate = true;
+        points.rotation.y = Math.sin(el / 4000) * 0.06;
+        renderer.render(scene, camera);
+      };
+      raf = requestAnimationFrame(tick);
+
+      const onResize = () => {
+        camera.aspect = mount.clientWidth / mount.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(mount.clientWidth, mount.clientHeight);
+      };
+      window.addEventListener('resize', onResize);
+
+      cleanup = () => {
+        io.disconnect();
+        window.removeEventListener('resize', onResize);
+        renderer.dispose();
+        geo.dispose();
+        mat.dispose();
+        sprite.dispose();
+        if (renderer.domElement.parentNode) {
+          renderer.domElement.parentNode.removeChild(renderer.domElement);
+        }
+      };
+    };
+
+    /* start after first paint so it never competes with LCP */
+    const idle =
+      window.requestIdleCallback ||
+      ((cb) => window.setTimeout(cb, 200));
+    const cancelIdle = window.cancelIdleCallback || window.clearTimeout;
+    const handle = idle(() => {
+      start().catch(() => {
+        /* WebGL unavailable — the page still works without particles */
+        readyRef.current?.();
+      });
     });
 
-    const points = new THREE.Points(geo, mat);
-    scene.add(points);
-
-    let raf;
-    const t0 = performance.now();
-    const DRIFT = 1000;
-    const CONVERGE = 2200;
-    let settledFired = false;
-
-    const tick = (now) => {
-      const el = now - t0;
-      const pos = geo.attributes.position.array;
-
-      if (el < DRIFT) {
-        for (let i = 0; i < COUNT; i++) pos[i * 3 + 1] += 0.02;
-      } else {
-        const k = Math.min((el - DRIFT) / CONVERGE, 1);
-        const ease = 1 - Math.pow(1 - k, 3);
-        for (let i = 0; i < COUNT; i++) {
-          const s = starts[i];
-          const h = homes[i];
-          const breathe = k >= 1 ? Math.sin(el / 600 + i) * 0.06 : 0;
-          pos[i * 3] = s[0] + (h[0] - s[0]) * ease;
-          pos[i * 3 + 1] = s[1] + (h[1] - s[1]) * ease + breathe;
-          pos[i * 3 + 2] = s[2] + (h[2] - s[2]) * ease;
-        }
-        if (k >= 1 && !settledFired) {
-          settledFired = true;
-          onSettled?.();
-        }
-      }
-      geo.attributes.position.needsUpdate = true;
-      points.rotation.y = Math.sin(el / 4000) * 0.06;
-      renderer.render(scene, camera);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-
-    const onResize = () => {
-      if (!mount) return;
-      camera.aspect = mount.clientWidth / mount.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(mount.clientWidth, mount.clientHeight);
-    };
-    window.addEventListener('resize', onResize);
-
     return () => {
+      cancelled = true;
+      cancelIdle(handle);
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onResize);
-      renderer.dispose();
-      geo.dispose();
-      mat.dispose();
-      sprite.dispose();
-      if (renderer.domElement.parentNode) {
-        renderer.domElement.parentNode.removeChild(renderer.domElement);
-      }
+      cleanup?.();
     };
-  }, [onSettled]);
+  }, []);
 
   return (
     <div
@@ -260,13 +346,16 @@ export default function Page() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
   const [theme, setTheme] = useState('dark');
-  const heroContentRef = useRef(null);
+
+  const handleReady = useCallback(() => setRevealHero(true), []);
 
   /* theme — sync React state with whatever the inline no-flash
      script (rendered below) already applied to <html> on load */
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    setTheme(document.documentElement.classList.contains('light') ? 'light' : 'dark');
+    setTheme(
+      document.documentElement.classList.contains('light') ? 'light' : 'dark'
+    );
   }, []);
 
   const toggleTheme = () => {
@@ -284,15 +373,21 @@ export default function Page() {
     }
   };
 
-  /* preloader — once per session */
+  /* preloader — once per session.
+     The inline script below already adds html.pre-seen before the
+     first paint, so on reloads the preloader is never drawn. */
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (sessionStorage.getItem('xorvia_seen')) {
+    if (document.documentElement.classList.contains('pre-seen')) {
       setShowPre(false);
       return;
     }
     const t = setTimeout(() => {
-      sessionStorage.setItem('xorvia_seen', '1');
+      try {
+        sessionStorage.setItem('xorvia_seen', '1');
+      } catch (e) {
+        /* ignore */
+      }
       setShowPre(false);
     }, 2200);
     return () => clearTimeout(t);
@@ -302,6 +397,7 @@ export default function Page() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onScroll = () => setNavScrolled(window.scrollY > 80);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -315,21 +411,12 @@ export default function Page() {
     };
   }, [menuOpen]);
 
-  /* hero content reveal after particles settle */
+  /* hero reveal safety net: if WebGL/three is slow, never keep the
+     headline hidden for more than ~1.8s (protects LCP) */
   useEffect(() => {
-    if (!revealHero || typeof window === 'undefined') return;
-    const el = heroContentRef.current;
-    if (!el) return;
-    if (reduceMotion()) {
-      el.style.opacity = 1;
-      return;
-    }
-    gsap.fromTo(
-      el.querySelectorAll('[data-hero]'),
-      { opacity: 0, y: 24 },
-      { opacity: 1, y: 0, duration: 0.9, stagger: 0.22, ease: 'power3.out' }
-    );
-  }, [revealHero]);
+    const t = setTimeout(() => setRevealHero(true), 1800);
+    return () => clearTimeout(t);
+  }, []);
 
   /* reduced motion: detect after mount (avoids hydration mismatch) */
   useEffect(() => {
@@ -339,84 +426,118 @@ export default function Page() {
     }
   }, []);
 
-  /* scroll-triggered reveals */
+  /* mark that JS animations are active (CSS hides reveal targets
+     until GSAP animates them; removed again if GSAP fails to load) */
   useEffect(() => {
-    if (typeof window === 'undefined' || reduceMotion()) return;
-    gsap.registerPlugin(ScrollTrigger);
+    if (reduceMotion()) return;
+    document.documentElement.classList.add('js-anim');
+  }, []);
 
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray('[data-stagger]').forEach((group) => {
-        gsap.fromTo(
-          group.querySelectorAll('[data-item]'),
-          { opacity: 0, y: 28 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-            stagger: 0.1,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: group, start: 'top 82%' },
-          }
-        );
-      });
+  /* scroll-triggered reveals — GSAP loaded lazily, only after the
+     preloader has finished */
+  useEffect(() => {
+    if (typeof window === 'undefined' || reduceMotion() || showPre) return;
 
-      gsap.utils.toArray('[data-words]').forEach((q) => {
-        gsap.fromTo(
-          q.querySelectorAll('.w'),
-          { opacity: 0, y: 18 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.5,
-            stagger: 0.04,
-            ease: 'power2.out',
-            scrollTrigger: { trigger: q, start: 'top 78%' },
-          }
-        );
-        const rule = q.parentElement.querySelector('.quote-rule');
-        const attr = q.parentElement.querySelector('.quote-attr');
-        if (rule)
-          gsap.fromTo(
-            rule,
-            { width: 0 },
-            {
-              width: 80,
-              duration: 0.8,
-              ease: 'power2.out',
-              delay: 0.4,
-              scrollTrigger: { trigger: q, start: 'top 78%' },
-            }
-          );
-        if (attr)
-          gsap.fromTo(
-            attr,
-            { opacity: 0 },
-            {
-              opacity: 0.8,
-              duration: 0.6,
-              delay: 0.7,
-              scrollTrigger: { trigger: q, start: 'top 78%' },
-            }
-          );
-      });
+    let cancelled = false;
+    let ctx;
 
-      gsap.utils.toArray('[data-rise]').forEach((el) => {
-        gsap.fromTo(
-          el,
-          { opacity: 0, y: 40 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.8,
-            stagger: 0.15,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 82%' },
-          }
-        );
-      });
-    });
+    (async () => {
+      try {
+        const [{ default: gsap }, { ScrollTrigger }] = await Promise.all([
+          import('gsap'),
+          import('gsap/ScrollTrigger'),
+        ]);
+        if (cancelled) return;
+        gsap.registerPlugin(ScrollTrigger);
 
-    return () => ctx.revert();
+        ctx = gsap.context(() => {
+          gsap.utils.toArray('[data-stagger]').forEach((group) => {
+            gsap.fromTo(
+              group.querySelectorAll('[data-item]'),
+              { opacity: 0, y: 28 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.7,
+                stagger: 0.1,
+                ease: 'power3.out',
+                scrollTrigger: { trigger: group, start: 'top 82%' },
+              }
+            );
+          });
+
+          gsap.utils.toArray('[data-words]').forEach((q) => {
+            gsap.fromTo(
+              q.querySelectorAll('.w'),
+              { opacity: 0, y: 18 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.5,
+                stagger: 0.04,
+                ease: 'power2.out',
+                scrollTrigger: { trigger: q, start: 'top 78%' },
+              }
+            );
+            const rule = q.parentElement.querySelector('.quote-rule');
+            const attr = q.parentElement.querySelector('.quote-attr');
+            if (rule)
+              gsap.fromTo(
+                rule,
+                { width: 0 },
+                {
+                  width: 80,
+                  duration: 0.8,
+                  ease: 'power2.out',
+                  delay: 0.4,
+                  scrollTrigger: { trigger: q, start: 'top 78%' },
+                }
+              );
+            if (attr)
+              gsap.fromTo(
+                attr,
+                { opacity: 0 },
+                {
+                  opacity: 0.8,
+                  duration: 0.6,
+                  delay: 0.7,
+                  scrollTrigger: { trigger: q, start: 'top 78%' },
+                }
+              );
+          });
+
+          gsap.utils.toArray('[data-rise]').forEach((el) => {
+            gsap.fromTo(
+              el,
+              { opacity: 0, y: 40 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                stagger: 0.15,
+                ease: 'power3.out',
+                scrollTrigger: { trigger: el, start: 'top 82%' },
+              }
+            );
+          });
+        });
+
+        /* fonts can shift layout — recompute trigger positions */
+        if (document.fonts?.ready) {
+          document.fonts.ready.then(() => {
+            if (!cancelled) ScrollTrigger.refresh();
+          });
+        }
+      } catch (e) {
+        /* if GSAP fails, never leave content hidden */
+        document.documentElement.classList.remove('js-anim');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
   }, [showPre]);
 
   const splitWords = (text) =>
@@ -427,8 +548,11 @@ export default function Page() {
     ));
 
   return (
-    <>
-      {/* Runs before paint: applies saved/system theme so there's no flash */}
+    <div
+      className={`${sora.variable} ${inter.variable} ${dmMono.variable} f-body font-light`}
+    >
+      {/* Runs before paint: applies saved/system theme AND marks the
+          preloader as already seen, so there is no flash of either */}
       <script
         dangerouslySetInnerHTML={{
           __html: `
@@ -438,10 +562,16 @@ export default function Page() {
                 var theme = stored || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
                 if (theme === 'light') document.documentElement.classList.add('light');
               } catch (e) {}
+              try {
+                if (window.sessionStorage.getItem('xorvia_seen')) {
+                  document.documentElement.classList.add('pre-seen');
+                }
+              } catch (e) {}
             })();
           `,
         }}
       />
+
       {/* ───────── PRELOADER ───────── */}
       {showPre && (
         <div
@@ -449,11 +579,11 @@ export default function Page() {
           aria-hidden="true"
         >
           <div className="flex flex-col items-center gap-[1.4rem]">
-            <span className="font-mono tracking-[0.5em] text-[1rem] text-[rgb(var(--ink))] pl-[0.5em]">
+            <span className="f-mono tracking-[0.5em] text-[1rem] text-[rgb(var(--ink))] pl-[0.5em]">
               XORVIA
             </span>
-            <span className="w-[200px] h-px bg-rgb(var(--ink)/12%)] overflow-hidden block">
-              <span className="pre-fill block h-full w-0 bg-[#4a6cf7] shadow-[0_0_12px_#4a6cf7]" />
+            <span className="w-[200px] h-px bg-[rgb(var(--ink)/12%)] overflow-hidden block">
+              <span className="pre-fill block h-full w-0 bg-[#4a6cf7] shadow-[0_0_8px_rgba(74,108,247,0.5)]" />
             </span>
           </div>
         </div>
@@ -463,31 +593,26 @@ export default function Page() {
       <header
         className={`fixed top-0 left-0 w-full z-[100] flex items-center justify-between transition-all duration-[400ms] ease-[ease] ${
           navScrolled
-            ? 'bg-[rgb(var(--bg)/85%)] backdrop-blur-[20px] border-b border-[#4a6cf7]/25 py-[0.9rem] px-8 max-[768px]:px-4 max-[480px]:px-3'
+            ? 'bg-[rgb(var(--bg)/85%)] backdrop-blur-md border-b border-[rgb(var(--ink)/10%)] py-[0.9rem] px-8 max-[768px]:px-4 max-[480px]:px-3'
             : 'py-[1.3rem] px-8 max-[768px]:py-3 max-[768px]:px-4 max-[480px]:py-2 max-[480px]:px-3'
         }`}
       >
         <a
           href="#top"
-          className="flex items-center gap-[0.4rem] font-[Sora,sans-serif] font-semibold text-[1.4rem] tracking-[-0.01em] text-[rgb(var(--ink))] max-[480px]:text-[1.1rem] max-[480px]:gap-[0.3rem]"
+          className="flex items-center gap-[0.4rem] f-display font-semibold text-[1.4rem] tracking-[-0.01em] text-[rgb(var(--ink))] max-[480px]:text-[1.1rem] max-[480px]:gap-[0.3rem]"
         >
-          <img
-            src={'/images/logo.png'}
+          <Image
+            src="/images/logo.png"
             alt="Xorvia"
-            className="w-[30px] h-[30px] object-contain [filter:drop-shadow(0_0_8px_rgba(124,108,255,0.5))] max-[480px]:w-[24px] max-[480px]:h-[24px]"
+            width={30}
+            height={30}
+            priority
+            className="w-[30px] h-[30px] object-contain [filter:drop-shadow(0_0_6px_rgba(124,108,255,0.3))] max-[480px]:w-[24px] max-[480px]:h-[24px]"
           />
           <span className="max-[480px]:hidden">Xorvia</span>
         </a>
-        <nav
-          className="flex gap-8 max-[768px]:hidden"
-          aria-label="Primary"
-        >
-          {[
-            ['#how', 'How it works'],
-            ['#delivers', 'What you get'],
-            ['#pricing', 'Pricing'],
-            ['#faq', 'FAQ'],
-          ].map(([href, label]) => (
+        <nav className="flex gap-8 max-[768px]:hidden" aria-label="Primary">
+          {NAV_LINKS.map(([href, label]) => (
             <a
               key={href}
               href={href}
@@ -501,26 +626,22 @@ export default function Page() {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={
+              theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+            }
             className="theme-toggle inline-flex items-center justify-center w-9 h-9 rounded-full border border-[rgb(var(--ink)/12%)] text-[rgb(var(--ink))] bg-transparent cursor-pointer transition-colors duration-300 hover:border-[#4a6cf7] hover:bg-[#4a6cf7]/[0.08]"
           >
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
-          <a
-            href="/auth/Login"
-            className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.85rem] py-[0.6rem] px-[1.3rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08]"
-          >
+          <a href="/auth/Login" className={`${BTN} ${BTN_GHOST} ${BTN_SM}`}>
             Sign in
           </a>
-          <a
-            href="/auth/Signup"
-            className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.85rem] py-[0.6rem] px-[1.3rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)]"
-          >
+          <a href="/auth/Signup" className={`${BTN} ${BTN_FILL} ${BTN_SM}`}>
             Start free
           </a>
         </div>
         <button
-          className="hidden max-[768px]:flex flex-col gap-[5px] bg-none border-none cursor-pointer p-[6px]"
+          className="hidden max-[768px]:flex flex-col gap-[5px] bg-transparent border-none cursor-pointer p-[6px]"
           aria-label="Open menu"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen(true)}
@@ -533,40 +654,33 @@ export default function Page() {
 
       {/* mobile menu */}
       <div
-        className={`fixed inset-0 z-[200] bg-[rgb(var(--bg)/97%)] backdrop-blur-[8px] flex flex-col items-center justify-center gap-[1.6rem] transition-transform duration-[450ms] ease-[ease] overflow-y-auto pt-20 pb-8 max-[480px]:gap-[1.2rem] max-[480px]:pt-16 ${
-          menuOpen
-            ? 'translate-x-0 visible'
-            : 'translate-x-full invisible'
+        className={`fixed inset-0 z-[200] bg-[rgb(var(--bg)/97%)] backdrop-blur-sm flex flex-col items-center justify-center gap-[1.6rem] transition-transform duration-[450ms] ease-[ease] overflow-y-auto pt-20 pb-8 max-[480px]:gap-[1.2rem] max-[480px]:pt-16 ${
+          menuOpen ? 'translate-x-0 visible' : 'translate-x-full invisible'
         }`}
         role="dialog"
         aria-modal="true"
         aria-hidden={!menuOpen}
       >
         <button
-          className="absolute top-4 right-6 bg-none border-none text-[rgb(var(--ink))] text-[2rem] cursor-pointer leading-none max-[480px]:top-3 max-[480px]:right-4 max-[480px]:text-[1.8rem]"
+          className="absolute top-4 right-6 bg-transparent border-none text-[rgb(var(--ink))] text-[2rem] cursor-pointer leading-none max-[480px]:top-3 max-[480px]:right-4 max-[480px]:text-[1.8rem]"
           aria-label="Close menu"
           onClick={() => setMenuOpen(false)}
         >
           ×
         </button>
-        {[
-          ['#how', 'How it works'],
-          ['#delivers', 'What you get'],
-          ['#pricing', 'Pricing'],
-          ['#faq', 'FAQ'],
-        ].map(([href, label]) => (
+        {NAV_LINKS.map(([href, label]) => (
           <a
             key={href}
             href={href}
             onClick={() => setMenuOpen(false)}
-            className="font-[Sora,sans-serif] text-[1.5rem] text-[rgb(var(--ink))] max-[480px]:text-[1.2rem]"
+            className="f-display text-[1.5rem] text-[rgb(var(--ink))] max-[480px]:text-[1.2rem]"
           >
             {label}
           </a>
         ))}
         <a
           href="/auth/Signup"
-          className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
+          className={`${BTN} ${BTN_FILL} ${BTN_LG}`}
           onClick={() => setMenuOpen(false)}
         >
           Start free
@@ -574,7 +688,7 @@ export default function Page() {
         <button
           type="button"
           onClick={toggleTheme}
-          className="theme-toggle inline-flex items-center gap-[0.6rem] font-[Inter,sans-serif] font-semibold text-[0.95rem] text-[rgb(var(--ink)/78%)] bg-transparent border border-[rgb(var(--ink)/12%)] rounded-full py-[0.6rem] px-[1.4rem] cursor-pointer transition-colors duration-300 hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))]"
+          className="theme-toggle inline-flex items-center gap-[0.6rem] f-body font-semibold text-[0.95rem] text-[rgb(var(--ink)/78%)] bg-transparent border border-[rgb(var(--ink)/12%)] rounded-full py-[0.6rem] px-[1.4rem] cursor-pointer transition-colors duration-300 hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))]"
         >
           {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}
@@ -584,62 +698,47 @@ export default function Page() {
       <main id="top">
         {/* ───────── HERO ───────── */}
         <section className="relative min-h-screen flex flex-col items-center justify-start bg-[rgb(var(--bg))] overflow-hidden pb-16 max-[768px]:pb-12 max-[480px]:pb-8">
-          <div className="orb orb-a absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%]" />
-          <div className="orb orb-b absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[360px] h-[360px] [background:radial-gradient(circle,#9d6cff,transparent_70%)] bottom-[-15%] right-[-8%]" />
-          <div className="orb orb-c absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,#2d1b69,transparent_70%)] top-[40%] right-[20%]" />
-          <HeroCanvas onSettled={() => setRevealHero(true)} />
+          <div className="orb orb-a absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%]" />
+          <div className="orb orb-b absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[360px] h-[360px] [background:radial-gradient(circle,#9d6cff,transparent_70%)] bottom-[-15%] right-[-8%]" />
+          <div className="orb orb-c absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,rgb(var(--orb-c)),transparent_70%)] top-[40%] right-[20%]" />
+          <HeroCanvas onReady={handleReady} />
 
           {prefersReduced && (
-            <div className="absolute top-[22vh] z-0 font-[Sora,sans-serif] font-bold text-[clamp(3rem,12vw,9rem)] [background:linear-gradient(100deg,#4a6cf7,#9d6cff)] bg-clip-text text-transparent">
+            <div className="absolute top-[22vh] z-0 f-display font-bold text-[clamp(3rem,12vw,9rem)] [background:linear-gradient(100deg,#4a6cf7,#9d6cff)] bg-clip-text text-transparent">
               XORVIA
             </div>
           )}
 
           <div
-            className="relative z-[2] text-center flex flex-col items-center gap-[1.3rem] mt-[44vh] px-6 max-w-[680px] max-[768px]:mt-[34vh] max-[768px]:px-5 max-[480px]:mt-[28vh] max-[480px]:px-4 max-[480px]:gap-[1rem]"
-            ref={heroContentRef}
+            className="hero-content relative z-[2] text-center flex flex-col items-center gap-[1.3rem] mt-[44vh] px-6 max-w-[680px] max-[768px]:mt-[34vh] max-[768px]:px-5 max-[480px]:mt-[28vh] max-[480px]:px-4 max-[480px]:gap-[1rem]"
+            data-revealed={revealHero ? 'true' : 'false'}
           >
-            <span
-              className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]"
-              data-hero
-            >
+            <span className="hero-item f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               FROM IDEA TO LAUNCH-READY
             </span>
-            <h1
-              className="font-[Sora,sans-serif] font-light text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.15] tracking-[-0.02em] text-[rgb(var(--ink))] max-[480px]:text-[1.8rem]"
-              data-hero
-            >
+            <h1 className="hero-item f-display font-normal text-[clamp(1.6rem,3.4vw,2.6rem)] leading-[1.15] tracking-[-0.02em] text-[rgb(var(--ink))] max-[480px]:text-[1.8rem]">
               Build your entire startup from just an idea.
             </h1>
-            <p
-              className="max-w-[560px] text-[clamp(0.95rem,1.6vw,1.1rem)] leading-[1.7] text-[rgb(var(--ink)/66%)] max-[480px]:text-[0.9rem]"
-              data-hero
-            >
+            <p className="hero-item max-w-[560px] text-[clamp(0.95rem,1.6vw,1.1rem)] leading-[1.7] text-[rgb(var(--ink)/70%)] max-[480px]:text-[0.9rem]">
               Describe your vision once. Xorvia generates your market research,
               business plan, brand, financials, website, and launch roadmap —
               everything you need to go live.
             </p>
-            <div
-              className="flex gap-4 flex-wrap justify-center mt-[0.4rem] max-[768px]:flex-col max-[768px]:w-full max-[768px]:max-w-[320px] max-[480px]:gap-3 max-[480px]:mt-[0.2rem]"
-              data-hero
-            >
+            <div className="hero-item flex gap-4 flex-wrap justify-center mt-[0.4rem] max-[768px]:flex-col max-[768px]:w-full max-[768px]:max-w-[320px] max-[480px]:gap-3 max-[480px]:mt-[0.2rem]">
               <a
                 href="/main"
-                className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
+                className={`${BTN} ${BTN_FILL} ${BTN_LG} max-[768px]:w-full`}
               >
                 Build my startup
               </a>
               <a
                 href="#how"
-                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
+                className={`${BTN} ${BTN_GHOST} ${BTN_LG} max-[768px]:w-full`}
               >
                 See how it works →
               </a>
             </div>
-            <p
-              className="font-mono text-[0.72rem] tracking-[0.12em] text-[rgb(var(--ink)/45%)] mt-[0.2rem] max-[480px]:text-[0.65rem]"
-              data-hero
-            >
+            <p className="hero-item f-mono text-[0.72rem] tracking-[0.12em] text-[rgb(var(--ink)/65%)] mt-[0.2rem] max-[480px]:text-[0.65rem]">
               Free to start · No card required · Ready in 2–3 minutes
             </p>
           </div>
@@ -651,10 +750,10 @@ export default function Page() {
           id="how"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
+            <span className="f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               HOW IT WORKS
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
+            <h2 className="f-display font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Three steps to a launch-ready business.
             </h2>
           </div>
@@ -680,14 +779,14 @@ export default function Page() {
               },
             ].map((s) => (
               <article
-                className="group p-[2.2rem] border border-rgb(var(--ink)/08%)] rounded-2xl bg-rgb(var(--ink)/04%)] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/40 hover:-translate-y-1 max-[480px]:p-[1.6rem]"
+                className="group p-[2.2rem] border border-[rgb(var(--ink)/8%)] rounded-2xl bg-[rgb(var(--ink)/4%)] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/40 hover:-translate-y-1 max-[480px]:p-[1.6rem]"
                 data-item
                 key={s.n}
               >
-                <span className="font-mono text-[1rem] text-[#4a6cf7] tracking-[0.1em] max-[480px]:text-[0.9rem]">
+                <span className="f-mono text-[1rem] text-[rgb(var(--accent-text))] tracking-[0.1em] max-[480px]:text-[0.9rem]">
                   {s.n}
                 </span>
-                <h3 className="font-[Inter,sans-serif] font-semibold text-[1.2rem] mt-4 mb-[0.6rem] max-[480px]:text-[1rem] max-[480px]:mt-3">
+                <h3 className="f-body font-semibold text-[1.2rem] mt-4 mb-[0.6rem] max-[480px]:text-[1rem] max-[480px]:mt-3">
                   {s.t}
                 </h3>
                 <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-[480px]:text-[0.9rem]">
@@ -704,10 +803,10 @@ export default function Page() {
           id="delivers"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
+            <span className="f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               EVERYTHING IN ONE PLACE
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
+            <h2 className="f-display font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               One idea in. A whole company out.
             </h2>
             <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
@@ -721,17 +820,17 @@ export default function Page() {
           >
             {DELIVERABLES.map((d) => (
               <article
-                className="deliver p-[1.8rem] border border-rgb(var(--ink)/08%)] rounded-[14px] bg-rgb(var(--ink)/04%)] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/50 hover:-translate-y-1 max-[480px]:p-[1.4rem]"
+                className="deliver p-[1.8rem] border border-[rgb(var(--ink)/8%)] rounded-2xl bg-[rgb(var(--ink)/4%)] transition-[border-color,transform] duration-300 hover:border-[#7c6cff]/50 hover:-translate-y-1 max-[480px]:p-[1.4rem]"
                 data-item
                 key={d.t}
               >
-                <span className="inline-flex text-[#4a6cf7] mb-[0.9rem] [&_svg]:w-[26px] [&_svg]:h-[26px] max-[480px]:mb-[0.6rem] max-[480px]:[&_svg]:w-[22px] max-[480px]:[&_svg]:h-[22px]">
+                <span className="inline-flex text-[rgb(var(--accent-text))] mb-[0.9rem] [&_svg]:w-[26px] [&_svg]:h-[26px] max-[480px]:mb-[0.6rem] max-[480px]:[&_svg]:w-[22px] max-[480px]:[&_svg]:h-[22px]">
                   {d.icon}
                 </span>
-                <h3 className="font-[Inter,sans-serif] font-semibold text-[1.05rem] mb-[0.4rem] max-[480px]:text-[0.95rem]">
+                <h3 className="f-body font-semibold text-[1.05rem] mb-[0.4rem] max-[480px]:text-[0.95rem]">
                   {d.t}
                 </h3>
-                <p className="text-[0.9rem] leading-[1.6] text-[rgb(var(--ink)/62%)] max-[480px]:text-[0.8rem]">
+                <p className="text-[0.9rem] leading-[1.6] text-[rgb(var(--ink)/68%)] max-[480px]:text-[0.8rem]">
                   {d.b}
                 </p>
               </article>
@@ -740,18 +839,18 @@ export default function Page() {
         </section>
 
         {/* ───────── PULL QUOTE ───────── */}
-        <section className="py-28 relative overflow-hidden min-h-[80vh] flex items-center justify-center bg-[rgb(var(--bg))] max-[768px]:py-20 max-[768px]:min-h-auto max-[480px]:py-16">
-          <div className="orb orb-a absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%] max-[768px]:w-[300px] max-[768px]:h-[300px] max-[480px]:blur-[60px]" />
-          <div className="orb orb-c absolute rounded-full blur-[80px] opacity-30 z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,#2d1b69,transparent_70%)] top-[40%] right-[20%] max-[768px]:w-[250px] max-[768px]:h-[250px] max-[480px]:blur-[60px]" />
+        <section className="py-28 relative overflow-hidden min-h-[80vh] flex items-center justify-center bg-[rgb(var(--bg))] max-[768px]:py-20 max-[768px]:min-h-0 max-[480px]:py-16">
+          <div className="orb orb-a absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[420px] h-[420px] [background:radial-gradient(circle,#4a6cf7,transparent_70%)] top-[-10%] left-[-5%] max-[768px]:w-[300px] max-[768px]:h-[300px]" />
+          <div className="orb orb-c absolute rounded-full opacity-[0.18] z-0 pointer-events-none w-[300px] h-[300px] [background:radial-gradient(circle,rgb(var(--orb-c)),transparent_70%)] top-[40%] right-[20%] max-[768px]:w-[250px] max-[768px]:h-[250px]" />
           <div className="relative z-[2] text-center max-w-[880px] px-6 flex flex-col items-center gap-[1.6rem] max-[480px]:px-4 max-[480px]:gap-[1.2rem]">
             <blockquote
-              className="font-[Sora,sans-serif] font-light italic text-[clamp(1.8rem,4.5vw,3.8rem)] leading-[1.18] tracking-[-0.02em] text-[rgb(var(--ink))] max-[480px]:text-[1.6rem]"
+              className="f-display font-light italic text-[clamp(1.8rem,4.5vw,3.8rem)] leading-[1.18] tracking-[-0.02em] text-[rgb(var(--ink))] max-[480px]:text-[1.6rem]"
               data-words
             >
               {splitWords('Most startups die from a blank page. Xorvia fills it.')}
             </blockquote>
-            <span className="quote-rule h-px bg-[#4a6cf7] shadow-[0_0_10px_#4a6cf7] w-0" />
-            <span className="quote-attr font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] opacity-0">
+            <span className="quote-rule h-px bg-[#4a6cf7] shadow-[0_0_6px_rgba(74,108,247,0.5)] w-0" />
+            <span className="quote-attr f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] opacity-0">
               — BUILT FOR FOUNDERS
             </span>
           </div>
@@ -763,10 +862,10 @@ export default function Page() {
           id="why"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
+            <span className="f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               WHY XORVIA
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
+            <h2 className="f-display font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Six reasons founders start here.
             </h2>
           </div>
@@ -783,11 +882,11 @@ export default function Page() {
               ['A ROADMAP TO LAUNCH', 'A day-by-day plan with a pre-launch checklist so nothing slips through the cracks.'],
             ].map(([k, v]) => (
               <article
-                className="border border-rgb(var(--ink)/08%)] rounded-xl p-8 transition-[border-color] duration-300 hover:border-[#7c6cff]/40 max-[480px]:p-[1.4rem]"
+                className="border border-[rgb(var(--ink)/8%)] rounded-2xl p-8 transition-[border-color] duration-300 hover:border-[#7c6cff]/40 max-[480px]:p-[1.4rem]"
                 data-item
                 key={k}
               >
-                <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[#4a6cf7] block mb-[0.8rem] max-[480px]:text-[0.65rem] max-[480px]:mb-[0.6rem]">
+                <span className="f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--accent-text))] block mb-[0.8rem] max-[480px]:text-[0.65rem] max-[480px]:mb-[0.6rem]">
                   {k}
                 </span>
                 <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-[480px]:text-[0.9rem]">
@@ -804,10 +903,10 @@ export default function Page() {
           id="pricing"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
+            <span className="f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               SIMPLE, TRANSPARENT PRICING
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
+            <h2 className="f-display font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Choose the plan that fits your journey.
             </h2>
             <p className="text-[1rem] leading-[1.75] text-[rgb(var(--ink)/72%)] max-w-[560px] mx-auto mt-4 max-[480px]:text-[0.9rem] max-[480px]:mt-3">
@@ -820,40 +919,36 @@ export default function Page() {
           >
             {PLANS.map((p) => (
               <article
-                className={`relative flex flex-col p-[2.4rem_2rem] border rounded-[18px] max-[480px]:p-[1.8rem_1.4rem] ${
+                className={`relative flex flex-col p-[2.4rem_2rem] border rounded-2xl max-[480px]:p-[1.8rem_1.4rem] ${
                   p.featured
-                    ? 'border-[#4a6cf7]/60 bg-[#4a6cf7]/[0.06] shadow-[0_16px_50px_rgba(74,108,247,0.18)] max-[900px]:order-[-1]'
-                    : 'border-[rgb(var(--ink)/10%)] bg-rgb(var(--ink)/04%)]'
+                    ? 'border-[#4a6cf7]/60 bg-[#4a6cf7]/[0.06] shadow-[0_12px_40px_rgba(74,108,247,0.14)] max-[900px]:order-[-1]'
+                    : 'border-[rgb(var(--ink)/10%)] bg-[rgb(var(--ink)/4%)]'
                 }`}
                 data-item
                 key={p.name}
               >
                 {p.featured && (
-                  <span className="absolute top-[-0.8rem] left-1/2 -translate-x-1/2 bg-[#4a6cf7] text-white font-mono text-[0.62rem] tracking-[0.16em] uppercase py-[0.35rem] px-[0.9rem] rounded-full whitespace-nowrap max-[480px]:text-[0.55rem] max-[480px]:py-[0.3rem] max-[480px]:px-[0.7rem]">
+                  <span className="absolute top-[-0.8rem] left-1/2 -translate-x-1/2 bg-[#3d5ee8] text-white f-mono text-[0.62rem] tracking-[0.16em] uppercase py-[0.35rem] px-[0.9rem] rounded-full whitespace-nowrap max-[480px]:text-[0.55rem] max-[480px]:py-[0.3rem] max-[480px]:px-[0.7rem]">
                     Most popular
                   </span>
                 )}
-                <h3 className="font-[Sora,sans-serif] font-semibold text-[1.3rem] max-[480px]:text-[1.1rem]">
+                <h3 className="f-display font-semibold text-[1.3rem] max-[480px]:text-[1.1rem]">
                   {p.name}
                 </h3>
-                <p className="text-[0.88rem] text-[rgb(var(--ink)/60%)] mt-[0.4rem] mb-[1.2rem] min-h-[2.4em] max-[480px]:text-[0.8rem] max-[480px]:mb-[1rem]">
+                <p className="text-[0.88rem] text-[rgb(var(--ink)/68%)] mt-[0.4rem] mb-[1.2rem] min-h-[2.4em] max-[480px]:text-[0.8rem] max-[480px]:mb-[1rem]">
                   {p.desc}
                 </p>
                 <div className="flex items-baseline gap-[0.3rem] mb-[1.4rem] max-[480px]:mb-[1rem]">
-                  <span className="font-[Sora,sans-serif] font-semibold text-[2.6rem] text-[rgb(var(--ink))] max-[480px]:text-[2rem]">
+                  <span className="f-display font-semibold text-[2.6rem] text-[rgb(var(--ink))] max-[480px]:text-[2rem]">
                     {p.price}
                   </span>
-                  <span className="text-[0.85rem] text-[rgb(var(--ink)/50%)] max-[480px]:text-[0.75rem]">
+                  <span className="text-[0.85rem] text-[rgb(var(--ink)/62%)] max-[480px]:text-[0.75rem]">
                     /month
                   </span>
                 </div>
                 <a
                   href="#"
-                  className={`btn inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border relative overflow-hidden whitespace-nowrap w-full mb-[1.6rem] max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem] max-[480px]:mb-[1.2rem] ${
-                    p.featured
-                      ? 'btn-fill border-transparent text-white bg-[#4a6cf7] shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)]'
-                      : 'btn-ghost border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08]'
-                  }`}
+                  className={`${BTN} ${p.featured ? BTN_FILL : BTN_GHOST} ${BTN_LG} w-full mb-[1.6rem] max-[480px]:mb-[1.2rem]`}
                 >
                   {p.cta}
                 </a>
@@ -863,7 +958,10 @@ export default function Page() {
                       key={f}
                       className="flex items-start gap-[0.6rem] text-[0.9rem] text-[rgb(var(--ink)/78%)] leading-[1.4] max-[480px]:text-[0.8rem] max-[480px]:gap-[0.5rem]"
                     >
-                      <span className="text-[#4a6cf7] font-semibold shrink-0">
+                      <span
+                        className="text-[rgb(var(--accent-text))] font-semibold shrink-0"
+                        aria-hidden="true"
+                      >
                         ✓
                       </span>
                       {f}
@@ -881,10 +979,10 @@ export default function Page() {
           id="faq"
         >
           <div className="max-w-[1200px] mx-auto px-8 w-full text-center mb-14 max-[768px]:px-[1.4rem] max-[480px]:px-4 max-[768px]:mb-10 max-[480px]:mb-8">
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
+            <span className="f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               QUESTIONS
             </span>
-            <h2 className="font-[Sora,sans-serif] font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
+            <h2 className="f-display font-normal text-[clamp(1.9rem,4vw,3.4rem)] leading-[1.1] tracking-[-0.02em] mt-[0.8rem] max-[480px]:text-[1.8rem] max-[480px]:mt-[0.6rem]">
               Frequently asked.
             </h2>
           </div>
@@ -894,14 +992,14 @@ export default function Page() {
           >
             {FAQS.map((f) => (
               <details
-                className="faq group border border-rgb(var(--ink)/08%)] rounded-xl px-[1.4rem] bg-rgb(var(--ink)/04%)] transition-[border-color] duration-300 open:border-[#7c6cff]/40 max-[480px]:px-3"
+                className="faq group border border-[rgb(var(--ink)/8%)] rounded-2xl px-[1.4rem] bg-[rgb(var(--ink)/4%)] transition-[border-color] duration-300 open:border-[#7c6cff]/40 max-[480px]:px-3"
                 data-item
                 key={f.q}
               >
-                <summary className="faq-q flex items-center justify-between gap-4 cursor-pointer list-none py-[1.2rem] font-[Inter,sans-serif] font-semibold text-[1rem] text-[rgb(var(--ink))] [&::-webkit-details-marker]:hidden max-[480px]:py-[0.9rem] max-[480px]:text-[0.9rem] max-[480px]:gap-3">
+                <summary className="faq-q flex items-center justify-between gap-4 cursor-pointer list-none py-[1.2rem] f-body font-semibold text-[1rem] text-[rgb(var(--ink))] [&::-webkit-details-marker]:hidden max-[480px]:py-[0.9rem] max-[480px]:text-[0.9rem] max-[480px]:gap-3">
                   {f.q}
                   <span
-                    className="text-[#4a6cf7] text-[1.4rem] leading-none transition-transform duration-300 shrink-0 group-open:rotate-45 max-[480px]:text-[1.2rem]"
+                    className="text-[rgb(var(--accent-text))] text-[1.4rem] leading-none transition-transform duration-300 shrink-0 group-open:rotate-45 max-[480px]:text-[1.2rem]"
                     aria-hidden="true"
                   >
                     +
@@ -926,10 +1024,13 @@ export default function Page() {
             turning ideas into companies.
           </p>
           <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)] [-webkit-mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]">
-            <div className="marquee-track flex gap-16 w-max max-[420px]:gap-10 max-[480px]:gap-8">
+            <div
+              className="marquee-track flex gap-16 w-max max-[420px]:gap-10 max-[480px]:gap-8"
+              aria-hidden="true"
+            >
               {[...WORDMARKS, ...WORDMARKS].map((w, i) => (
                 <span
-                  className="font-[Sora,sans-serif] font-semibold text-[1.5rem] text-[rgb(var(--ink)/22%)] whitespace-nowrap tracking-[-0.01em] max-[420px]:text-[1.2rem] max-[480px]:text-[1rem]"
+                  className="f-display font-semibold text-[1.5rem] text-[rgb(var(--ink)/50%)] whitespace-nowrap tracking-[-0.01em] max-[420px]:text-[1.2rem] max-[480px]:text-[1rem]"
                   key={i}
                 >
                   {w}
@@ -940,18 +1041,18 @@ export default function Page() {
         </section>
 
         {/* ───────── FINAL CTA ───────── */}
-        <section className="py-28 relative overflow-hidden min-h-[90vh] flex items-center justify-center [background:linear-gradient(130deg,rgb(var(--bg)),#2d1b69,rgb(var(--bg-alt)),rgb(var(--bg)))] bg-[length:300%_300%] animate-[grad_20s_ease_infinite] max-[768px]:py-20 max-[480px]:py-16 max-[480px]:min-h-auto">
+        <section className="cta-bg py-28 relative overflow-hidden min-h-[90vh] flex items-center justify-center bg-[length:300%_300%] animate-[grad_20s_ease_infinite] max-[768px]:py-20 max-[480px]:py-16 max-[480px]:min-h-0">
           <div
             className="text-center flex flex-col items-center gap-[1.3rem] px-6 max-[480px]:px-4 max-[480px]:gap-[1rem]"
             data-rise
           >
-            <span className="font-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
+            <span className="f-mono text-[0.72rem] tracking-[0.28em] uppercase text-[rgb(var(--label))] max-[480px]:text-[0.65rem]">
               READY TO BUILD?
             </span>
-            <h2 className="font-[Sora,sans-serif] font-light text-[clamp(2.6rem,7vw,6rem)] tracking-[-0.03em] text-[rgb(var(--ink))] max-[480px]:text-[2rem]">
+            <h2 className="f-display font-light text-[clamp(2.6rem,7vw,6rem)] tracking-[-0.03em] text-[rgb(var(--ink))] max-[480px]:text-[2rem]">
               Meet Xorvia.
             </h2>
-            <p className="max-w-[520px] text-[1.05rem] text-[rgb(var(--ink)/70%)] leading-[1.6] max-[480px]:text-[0.95rem]">
+            <p className="max-w-[520px] text-[1.05rem] text-[rgb(var(--ink)/72%)] leading-[1.6] max-[480px]:text-[0.95rem]">
               Turn your idea into a launch-ready startup today.
               <br />
               Free to start, no card required.
@@ -959,13 +1060,13 @@ export default function Page() {
             <div className="flex gap-4 flex-wrap justify-center mt-[0.4rem] max-[768px]:flex-col max-[768px]:w-full max-[768px]:max-w-[320px] max-[480px]:gap-3 max-[480px]:w-full">
               <a
                 href="#"
-                className="btn btn-fill inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-transparent text-white bg-[#4a6cf7] relative overflow-hidden whitespace-nowrap shadow-[0_6px_24px_rgba(74,108,247,0.35)] hover:bg-[#5d7bff] hover:shadow-[0_8px_32px_rgba(74,108,247,0.55)] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
+                className={`${BTN} ${BTN_FILL} ${BTN_LG} max-[768px]:w-full`}
               >
                 Build my startup
               </a>
               <a
                 href="#how"
-                className="btn btn-ghost inline-flex items-center justify-center font-[Inter,sans-serif] font-semibold text-[0.95rem] py-[0.85rem] px-[1.8rem] rounded-full cursor-pointer transition-all duration-[350ms] ease-[ease] border border-[rgb(var(--ink)/30%)] text-[rgb(var(--ink))] bg-transparent relative overflow-hidden whitespace-nowrap hover:border-[#4a6cf7] hover:text-[rgb(var(--ink))] hover:bg-[#4a6cf7]/[0.08] max-[768px]:w-full max-[480px]:py-[0.75rem] max-[480px]:px-[1.4rem] max-[480px]:text-[0.85rem]"
+                className={`${BTN} ${BTN_GHOST} ${BTN_LG} max-[768px]:w-full`}
               >
                 See how it works →
               </a>
@@ -973,30 +1074,35 @@ export default function Page() {
           </div>
         </section>
       </main>
+
       {/* ───────── FOOTER ───────── */}
+      <Footer />
+
       {/* ──────────────────────────────────────────────────────────
           Minimal global CSS — ONLY what Tailwind utilities cannot
-          express identically. Everything else is Tailwind above.
+          express: theme tokens, pseudo-elements, keyframes, font
+          helper classes, and reduced-motion overrides.
           ────────────────────────────────────────────────────────── */}
       <style jsx global>{`
-        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=Inter:wght@300;400;600&family=DM+Mono:wght@400;500&display=swap');
-
         :root {
           /* dark theme (default) — RGB triplets so Tailwind's
              rgb(var(--x)/NN%) opacity syntax works */
-          --bg: 8 8 12;         /* #08080c */
-          --bg-alt: 16 16 30;   /* #10101e */
-          --ink: 244 242 248;   /* #f4f2f8 */
-          --label: 200 205 216; /* #c8cdd8 — eyebrow/label text */
+          --bg: 9 10 15;
+          --bg-alt: 14 17 26;
+          --ink: 241 243 248;
+          --label: 148 163 184;
+          --accent-text: 111 137 255;
+          --cta-mid: 22 30 68;
+          --orb-c: 45 55 120;
         }
         html.light {
-          /* light theme overrides — same accent colors (#4a6cf7 /
-             #9d6cff / #2d1b69) are left untouched everywhere else
-             in the file, only the base surface + text flip here */
-          --bg: 250 250 252;
-          --bg-alt: 238 238 244;
-          --ink: 15 15 23;
-          --label: 95 100 115;
+          --bg: 255 255 255;
+          --bg-alt: 246 248 251;
+          --ink: 15 23 42;
+          --label: 71 85 105;
+          --accent-text: 52 78 214;
+          --cta-mid: 224 231 252;
+          --orb-c: 190 200 240;
         }
         html {
           scroll-behavior: smooth;
@@ -1004,12 +1110,26 @@ export default function Page() {
         body {
           background: rgb(var(--bg));
           color: rgb(var(--ink));
-          font-family: 'Inter', sans-serif;
-          font-weight: 300;
+          font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
           -webkit-font-smoothing: antialiased;
           overflow-x: hidden;
           transition: background-color 0.4s ease, color 0.4s ease;
         }
+        button {
+          font-family: inherit;
+        }
+
+        /* font helpers (next/font variables are set on the page wrapper) */
+        .f-display {
+          font-family: var(--font-sora), system-ui, sans-serif;
+        }
+        .f-body {
+          font-family: var(--font-inter), system-ui, sans-serif;
+        }
+        .f-mono {
+          font-family: var(--font-mono), ui-monospace, monospace;
+        }
+
         ::selection {
           background: rgba(74, 108, 247, 0.4);
           color: rgb(var(--bg));
@@ -1021,6 +1141,17 @@ export default function Page() {
           outline: 2px solid #4a6cf7;
           outline-offset: 3px;
           border-radius: 2px;
+        }
+
+        /* final CTA gradient background */
+        .cta-bg {
+          background-image: linear-gradient(
+            130deg,
+            rgb(var(--bg)),
+            rgb(var(--cta-mid)),
+            rgb(var(--bg-alt)),
+            rgb(var(--bg))
+          );
         }
 
         /* nav underline (::after pseudo-element) */
@@ -1043,11 +1174,12 @@ export default function Page() {
           content: '';
           position: absolute;
           inset: 0;
+          pointer-events: none;
           transform: translateX(-120%);
           background: linear-gradient(
             110deg,
             transparent,
-            rgba(255, 255, 255, 0.45),
+            rgba(255, 255, 255, 0.28),
             transparent
           );
         }
@@ -1056,12 +1188,55 @@ export default function Page() {
           transition: transform 0.8s ease;
         }
 
+        /* hero reveal (replaces the GSAP hero tween: same 24px rise,
+           0.9s, 0.22s stagger, power3.out easing) */
+        .hero-item {
+          opacity: 0;
+        }
+        .hero-content[data-revealed='true'] .hero-item {
+          animation: heroIn 0.9s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+        }
+        .hero-content[data-revealed='true'] .hero-item:nth-child(2) {
+          animation-delay: 0.22s;
+        }
+        .hero-content[data-revealed='true'] .hero-item:nth-child(3) {
+          animation-delay: 0.44s;
+        }
+        .hero-content[data-revealed='true'] .hero-item:nth-child(4) {
+          animation-delay: 0.66s;
+        }
+        .hero-content[data-revealed='true'] .hero-item:nth-child(5) {
+          animation-delay: 0.88s;
+        }
+        @keyframes heroIn {
+          from {
+            opacity: 0;
+            transform: translateY(24px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        /* scroll-reveal initial states (GSAP animates them in) */
+        .js-anim [data-item],
+        .js-anim [data-rise],
+        .js-anim .w {
+          opacity: 0;
+        }
+
         /* preloader fill + exit (keyframes) */
         .preloader {
           animation: preExit 0.5s ease 1.7s forwards;
         }
         .pre-fill {
           animation: preFill 1.8s ease forwards;
+        }
+        /* already seen this session: never paint the preloader at all
+           (class is added by the inline script before first paint) */
+        html.pre-seen .preloader {
+          display: none !important;
         }
         @keyframes preFill {
           to {
@@ -1077,6 +1252,9 @@ export default function Page() {
         }
 
         /* orb drift (keyframes) */
+        .orb {
+          will-change: transform;
+        }
         .orb-a {
           animation: drift1 30s ease-in-out infinite;
         }
@@ -1107,6 +1285,7 @@ export default function Page() {
 
         /* marquee + gradient (keyframes) */
         .marquee-track {
+          will-change: transform;
           animation: marquee 40s linear infinite;
         }
         @keyframes marquee {
@@ -1133,7 +1312,7 @@ export default function Page() {
           .preloader {
             display: none;
           }
-          [data-hero],
+          .hero-item,
           [data-item],
           [data-rise],
           .w,
@@ -1151,16 +1330,15 @@ export default function Page() {
           body {
             font-size: 16px;
           }
-          
           .btn {
             min-height: 44px;
           }
-
-          button, a, summary {
+          button,
+          a,
+          summary {
             min-height: 44px;
             touch-action: manipulation;
           }
-
           .orb {
             display: none !important;
           }
@@ -1168,16 +1346,12 @@ export default function Page() {
 
         /* Tablet optimizations */
         @media (max-width: 768px) {
-          html {
-            scroll-behavior: smooth;
-          }
-          
           .btn {
             min-height: 40px;
           }
         }
       `}</style>
-    </>
+    </div>
   );
 }
 
@@ -1258,7 +1432,7 @@ const PLANS = [
     cta: 'Upgrade to Pro',
     featured: false,
     feats: [
-      'Everything in Starter, plus:',
+      'Everything in Plus, plus:',
       'Unlimited startup ideas',
       'Advanced AI customization',
       'Export to Webflow / HTML',
@@ -1271,7 +1445,7 @@ const PLANS = [
 
 const FAQS = [
   { q: 'Can I switch plans anytime?', a: 'Yes. You can upgrade, downgrade, or cancel your plan at any time. Changes take effect immediately.' },
-  { q: 'Is there a free trial?', a: 'Both Starter and Pro come with a 14-day free trial. No credit card required to start.' },
+  { q: 'Is there a free trial?', a: 'Both Plus and Pro come with a 14-day free trial. No credit card required to start.' },
   { q: 'What payment methods do you accept?', a: 'We accept all major credit cards, PayPal, and bank transfers for annual plans.' },
   { q: 'Can I get a refund?', a: 'Yes. We offer a 30-day money-back guarantee if you are not satisfied with the platform.' },
   { q: 'How accurate is the generated research?', a: 'Xorvia uses current market data to produce estimates and analysis. We recommend treating figures as a strong starting point and validating key numbers before major decisions.' },

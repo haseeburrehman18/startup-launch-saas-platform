@@ -18,57 +18,119 @@ import { RiLeafLine } from "react-icons/ri";
 import { GoShieldCheck } from "react-icons/go";
 import { IoFlashOutline } from "react-icons/io5";
 import { FaRegHeart } from "react-icons/fa";
-function Page() {
-  let dummyName = [
-    {
-      title: "Eco Delivery",
-      desc: "Sustainable food, delivered green",
-      active: true,
-    },
-    { title: "GreenBite", desc: "Taste the future of delivery", active: false },
-    { title: "EarthEats", desc: "Good food, better planet", active: false },
-  ];
+import { StartupGate } from "@/components/StartupProvider";
+import { api } from "@/lib/api";
+import { apiMessage } from "@/lib/format";
+import { copyText, downloadText } from "@/lib/clientActions";
+import { generateStartup } from "@/lib/actions/auth";
+import { toast } from "sonner";
 
-  let [brandname, setBrandname] = useState(dummyName);
+const voiceIcons = [
+  { icon: <RiLeafLine />, color: "from-green-500" },
+  { icon: <GoShieldCheck />, color: "from-teal-500" },
+  { icon: <IoFlashOutline />, color: "from-cyan-500" },
+  { icon: <FaRegHeart />, color: "from-pink-500" },
+];
 
-  let color = [
-    { text: "Primary", color: "#10B981" },
-    { text: "Secondary", color: "#14B8A6" },
-    { text: "Accent", color: "#06B6D4" },
-    { text: "Dark", color: "#1F2937" },
-    { text: "Light", color: "#F3F4F6" },
-  ];
+function BrandPage({ startup, reload }) {
+  const brand = startup.brand;
+  const options = brand?.nameOptions || [];
+  const [selected, setSelected] = useState(brand?.selectedName || options[0]?.name);
+  const [busy, setBusy] = useState("");
 
-  let BrandVioce = [
-    { text: "Eco-Conscious", icon: <RiLeafLine />, color: "from-green-500" },
-    { text: "Trustworthy", icon: <GoShieldCheck />, color: "from-teal-500" },
-    { text: "Modern", icon: <IoFlashOutline />, color: "from-cyan-500" },
-    { text: "Friendly", icon: <FaRegHeart />, color: "from-pink-500" },
-  ];
+  async function chooseName(name) {
+    setSelected(name);
+    try {
+      await api.patch(`/startups/${startup.id}/brand/select-name`, { name });
+      toast.success(`${name} selected`);
+    } catch (error) {
+      toast.error(apiMessage(error, "Could not save the brand name"));
+    }
+  }
 
-  let BrandApp = [
-    {
-      img: "/images/img1.jpg",
-      title: "Business Cards",
-      desc: "Professional contact cards",
-    },
-    {
-      img: "/images/img2.jpg",
-      title: "Vehicle Branding",
-      desc: "Delivery fleet design",
-    },
-    {
-      img: "/images/img3.jpg",
-      title: "Packaging Design",
-      desc: "Sustainable containers",
-    },
-  ];
+  async function regenerate(label) {
+    setBusy(label);
+    const result = await generateStartup(startup.id, "brand");
+    setBusy("");
+    if (!result.success) {
+      toast.error(result.message || "Could not regenerate the brand");
+      return;
+    }
+    await reload();
+    toast.success("Brand updated");
+  }
+
+  function downloadKit() {
+    if (!brand) {
+      toast.error("Generate a brand before downloading the kit");
+      return;
+    }
+    const lines = [
+      `Selected name: ${selected || brand.selectedName || ""}`,
+      `Font: ${brand.fontFamily || ""}`,
+      `Primary: ${brand.colorPrimary || ""}`,
+      `Secondary: ${brand.colorSecondary || ""}`,
+      `Accent: ${brand.colorAccent || ""}`,
+      `Dark: ${brand.colorDark || ""}`,
+      `Light: ${brand.colorLight || ""}`,
+      `Voice: ${(brand.voiceTags || []).join(", ")}`,
+      `Light logo: ${brand.logoLightUrl || ""}`,
+      `Dark logo: ${brand.logoDarkUrl || ""}`,
+      ...(options || []).map((item) => `${item.name}: ${item.tagline || ""}`),
+    ];
+    downloadText("brand-kit.txt", lines.filter(Boolean).join("\n"));
+    toast.success("Brand kit downloaded");
+  }
+
+  async function customize() {
+    const summary = [
+      selected || brand?.selectedName,
+      brand?.fontFamily,
+      brand?.colorPrimary,
+      brand?.colorSecondary,
+      brand?.colorAccent,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    if (!summary) {
+      toast.error("Generate a brand before customizing it");
+      return;
+    }
+    await copyText(summary);
+    toast.success("Brand details copied");
+  }
+
+  const brandname = options.map((item) => ({
+    title: item.name,
+    desc: item.tagline,
+    active: item.name === selected,
+  }));
+
+  const color = [
+    { text: "Primary", color: brand?.colorPrimary },
+    { text: "Secondary", color: brand?.colorSecondary },
+    { text: "Accent", color: brand?.colorAccent },
+    { text: "Dark", color: brand?.colorDark },
+    { text: "Light", color: brand?.colorLight },
+  ].filter((item) => item.color);
+
+  const BrandVioce = (brand?.voiceTags || []).map((text, index) => ({
+    text,
+    icon: voiceIcons[index % voiceIcons.length].icon,
+    color: voiceIcons[index % voiceIcons.length].color,
+  }));
+
+  const BrandApp = (brand?.applications || []).map((item) => ({
+    img: item.imageUrl || "/images/img1.jpg",
+    title: item.title,
+    desc: item.description,
+  }));
 
   return (
     <div className="min-h-screen w-full bg-gray-50 p-5 sm:p-8 ">
       <div className="flex justify-end items-center mb-8 flex-wrap">
         <div className="flex md:block justify-end items-end mt-7 sm:mt-0 w-full md:w-auto  ">
-          <button className="cursor-pointer  bg-linear-to-r p-4 gap-3 from-teal-500 to-cyan-500 rounded-2xl font-semibold text-white flex justify-center items-center">
+          <button type="button" onClick={downloadKit} className="cursor-pointer  bg-linear-to-r p-4 gap-3 from-teal-500 to-cyan-500 rounded-2xl font-semibold text-white flex justify-center items-center">
             <RiDownloadLine />
             Download Brand kit
           </button>
@@ -85,14 +147,7 @@ function Page() {
           {brandname.map((item, idx) => (
             <Card
               key={idx}
-              onClick={() =>
-                setBrandname(
-                  brandname.map((name, i) => ({
-                    ...name,
-                    active: i === idx,
-                  })),
-                )
-              }
+              onClick={() => chooseName(item.title)}
               className={`py-5  sm:p-6  cursor-pointer  transition-all  border-2 border-gray-200 ease-in-out   ${item.active ? "bg-teal-50  border-teal-500  " : "   hover:border-teal-300"}`}
             >
               <CardHeader>
@@ -110,9 +165,9 @@ function Page() {
           ))}
         </CardContent>
         <CardFooter className={"border-0 bg-white"}>
-          <button className="whitespace-nowrap text-teal-500 px-4 py-2 font-medium transition-all cursor-pointer flex justify-between items-center gap-2 hover:bg-teal-50 rounded-lg">
+          <button type="button" disabled={Boolean(busy)} onClick={() => regenerate("names")} className="whitespace-nowrap text-teal-500 px-4 py-2 font-medium transition-all cursor-pointer flex justify-between items-center gap-2 hover:bg-teal-50 rounded-lg">
             <RiRefreshLine />
-            Generate More Options
+            {busy === "names" ? "Generating..." : "Generate More Options"}
           </button>
         </CardFooter>
       </Card>
@@ -133,7 +188,7 @@ function Page() {
 
             <CardContent>
                       <div className="rounded-xl p-6 sm:p-12 shadow-inner bg-white flex justify-center items-center">           
-         <img src="/images/light-Logo.jpg"  className="max-h-48 max-w-full object-contain"></img>
+         <img src={brand?.logoLightUrl || "/images/light-Logo.jpg"}  className="max-h-48 max-w-full object-contain"></img>
 
               </div>
             </CardContent>
@@ -148,18 +203,18 @@ function Page() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-<div className="rounded-xl p-6 sm:p-12 shadow-inner bg-gray-900 flex justify-center items-center">         <img src="/images/dark-logo.jpg"  className="max-h-48 max-w-full object-contain"></img>
+<div className="rounded-xl p-6 sm:p-12 shadow-inner bg-gray-900 flex justify-center items-center">         <img src={brand?.logoDarkUrl || "/images/dark-logo.jpg"}  className="max-h-48 max-w-full object-contain"></img>
               </div>
             </CardContent>
           </Card>
         </CardContent>
         <CardFooter className={"border-0 bg-white gap-5 flex-wrap"}>
-          <button className="text-gray-900 px-4 py-2 font-medium transition-all ease-in-out cursor-pointer flex justify-between items-center gap-2 bg-gray-100 hover:bg-gray-200 rounded-lg">
+          <button type="button" disabled={Boolean(busy)} onClick={() => regenerate("logo")} className="text-gray-900 px-4 py-2 font-medium transition-all ease-in-out cursor-pointer flex justify-between items-center gap-2 bg-gray-100 hover:bg-gray-200 rounded-lg">
             <RiRefreshLine />
-            Regenerate Logo
+            {busy === "logo" ? "Regenerating..." : "Regenerate Logo"}
           </button>
 
-          <button className="text-gray-900 px-4 py-2 font-medium transition-all ease-in-out cursor-pointer flex justify-between items-center gap-2 bg-gray-100 hover:bg-gray-200 rounded-lg">
+          <button type="button" onClick={customize} className="text-gray-900 px-4 py-2 font-medium transition-all ease-in-out cursor-pointer flex justify-between items-center gap-2 bg-gray-100 hover:bg-gray-200 rounded-lg">
             <FiEdit3 />
             Customize
           </button>
@@ -179,10 +234,15 @@ function Page() {
                 key={idx}
                 className="justify-center flex items-center flex-col gap-2"
               >
-                <div
+                <button
+                  type="button"
+                  aria-label={`Copy ${item.text} color`}
+                  onClick={() => {
+                    copyText(item.color).then(() => toast.success(`${item.color} copied`));
+                  }}
                   className="rounded-xl h-22 w-22 sm:h-32 sm:w-32 hover:scale-105 transition-transform shadow-md ease-in"
                   style={{ backgroundColor: item.color }}
-                ></div>
+                />
                 <h2 className="text-sm font-semibold">{item.text}</h2>
                 <p className="text-xs font-mono  text-gray-600">{item.color}</p>
               </div>
@@ -223,7 +283,7 @@ function Page() {
           <div className="rounded-xl bg-gray-50  py-6 px-3 sm:p-6 space-y-3">
             <div className=" flex justify-between items-center mb-4">
               <h3 className="text-gray-900 font-semibold ">Primary Font</h3>
-              <span className="text-sm  text-gray-600">Inter</span>
+              <span className="text-sm  text-gray-600">{brand?.fontFamily || "—"}</span>
             </div>
 
             <h1 className="text-xl  whitespace-nowrap sm:text-4xl text-gray-900 font-bold">
@@ -265,4 +325,10 @@ function Page() {
   );
 }
 
-export default Page;
+export default function Page() {
+  return (
+    <StartupGate>
+      {({ startup, reload }) => <BrandPage startup={startup} reload={reload} />}
+    </StartupGate>
+  );
+}

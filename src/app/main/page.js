@@ -1,4 +1,5 @@
-import React from 'react'
+"use client"
+import React, { useState } from 'react'
 import { BiLineChart } from 'react-icons/bi'
 import { FaRegClock } from 'react-icons/fa'
 import { FiSearch } from 'react-icons/fi'
@@ -18,8 +19,61 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { api } from '../../lib/api'
+import { ACTIVE_STARTUP_KEY, apiMessage } from '../../lib/format'
 
 function page() {
+
+    let router=useRouter();
+    const [submitting, setSubmitting] = useState(false)
+    let intialData={
+  name:"",
+  description: "",
+  industry: "",
+  targetMarket: "",
+  budgetRange: "",
+  country: ""
+}
+
+let [data,setdata]=useState(intialData)
+
+let handleChange=(e)=>{
+    setdata((prev)=>{
+        return {...prev,[e.target.name]:e.target.value}
+    })
+}
+
+
+let handleSubmit=async(event)=>{
+    event.preventDefault()
+    if (!data.name || !data.description || !data.industry || !data.targetMarket || !data.budgetRange || !data.country) {
+        toast.error("Fill in every field before building")
+        return
+    }
+    setSubmitting(true)
+try {
+    const response = await api.post("/startup", data);
+    if(response.data?.id){
+        localStorage.setItem(ACTIVE_STARTUP_KEY, response.data.id)
+        router.push("/processing/"+response.data.id)
+    } else {
+        throw new Error("Startup was created but no ID was returned")
+    }
+
+} catch (error) {
+    console.error("Failed to create startup", error)
+    toast.error(apiMessage(error, "Failed to create startup"))
+} finally {
+    setSubmitting(false)
+}
+}
+
+
+
+
+
     return (
         <div className='min-h-screen'>
             <div className='flex flex-col lg:flex-row'>
@@ -130,7 +184,7 @@ function page() {
                     </div>
                 </div>
 
-                <div className='p-5 mt-4 w-full lg:w-[60%] min-h-screen'>
+                <form onSubmit={handleSubmit} className='p-5 mt-4 w-full lg:w-[60%] min-h-screen'>
                     <h1 className='font-bold text-3xl'>Tell Us About your Startup Idea</h1>
                     <p className='text-sm font-semibold text-gray-500 mt-3'>
                         Share your vision and we'll help you build a complete business plan
@@ -140,6 +194,8 @@ function page() {
                         <div className='font-bold'>Startup Idea Name</div>
                         <div className='mt-2'>
                             <Input
+                            name="name"
+                            onChange={handleChange}
                                 className="h-10 bg-gray-100 rounded-full font-semibold px-4"
                                 type='text'
                                 placeholder='e.g., EcoDelivery - Sustainable Food Delivery'
@@ -151,6 +207,9 @@ function page() {
                         <div className='font-bold'>Idea Description</div>
                         <div className='mt-2'>
                             <Textarea
+                                name="description"
+                                value={data.description}
+                                onChange={handleChange}
                                 className="min-h-[100px] bg-gray-50 rounded-xl font-semibold resize-none"
                                 placeholder='Describe your startup idea, the problem it solves, and who it helps...'
                             />
@@ -161,7 +220,10 @@ function page() {
                     <div className='bg-white rounded-2xl p-4 my-4'>
                         <div className='font-bold'>Industry</div>
                         <div className='mt-2'>
-                            <Select>
+                            <Select
+                                value={data.industry}
+                                onValueChange={(value) => setdata((prev) => ({ ...prev, industry: value }))}
+                            >
                                 <SelectTrigger className="rounded-2xl w-full sm:max-w-xs">
                                     <SelectValue className='font-bold' placeholder="Select an industry" />
                                 </SelectTrigger>
@@ -171,9 +233,9 @@ function page() {
                                         <SelectItem value="technology">Technology</SelectItem>
                                         <SelectItem value="healthcare">Healthcare</SelectItem>
                                         <SelectItem value="finance">Finance</SelectItem>
-                                        <SelectItem value="ecommerce">E-Commerce</SelectItem>
+                                        <SelectItem value="e-commerce">E-Commerce</SelectItem>
                                         <SelectItem value="education">Education</SelectItem>
-                                        <SelectItem value="food">Food & Beverage</SelectItem>
+                                        <SelectItem value="food-and-beverage">Food & Beverage</SelectItem>
                                         <SelectItem value="logistics">Logistics</SelectItem>
                                         <SelectItem value="real-estate">Real Estate</SelectItem>
                                         <SelectItem value="other">Other</SelectItem>
@@ -187,6 +249,9 @@ function page() {
                         <div className='font-bold'>Target Market</div>
                         <div className='mt-2'>
                             <Textarea
+                                name="targetMarket"
+                                value={data.targetMarket}
+                                onChange={handleChange}
                                 className="min-h-[100px] bg-gray-50 rounded-xl font-semibold resize-none"
                                 placeholder='Describe your target audience, their pain points, and market size...'
                             />
@@ -198,25 +263,33 @@ function page() {
                         <div className='mt-2 grid grid-cols-2 lg:grid-cols-4 gap-3 font-semibold'>
                             <button
                                 type='button'
-                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                                onClick={() => setdata((prev) => ({ ...prev, budgetRange: "Under $10k" }))}
+                                aria-pressed={data.budgetRange === "Under $10k"}
+                                className={`rounded-2xl border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be] ${data.budgetRange === "Under $10k" ? "border-[#25d2be] bg-teal-50 text-[#25d2be]" : "bg-white"}`}
                             >
                                 Under $10k
                             </button>
                             <button
                                 type='button'
-                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                                onClick={() => setdata((prev) => ({ ...prev, budgetRange: "$10k – $50k" }))}
+                                aria-pressed={data.budgetRange === "$10k – $50k"}
+                                className={`rounded-2xl border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be] ${data.budgetRange === "$10k – $50k" ? "border-[#25d2be] bg-teal-50 text-[#25d2be]" : "bg-white"}`}
                             >
                                 $10k – $50k
                             </button>
                             <button
                                 type='button'
-                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                                onClick={() => setdata((prev) => ({ ...prev, budgetRange: "$50k – $100k" }))}
+                                aria-pressed={data.budgetRange === "$50k – $100k"}
+                                className={`rounded-2xl border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be] ${data.budgetRange === "$50k – $100k" ? "border-[#25d2be] bg-teal-50 text-[#25d2be]" : "bg-white"}`}
                             >
                                 $50k – $100k
                             </button>
                             <button
                                 type='button'
-                                className='rounded-2xl bg-white border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be]'
+                                onClick={() => setdata((prev) => ({ ...prev, budgetRange: "Over $100k" }))}
+                                aria-pressed={data.budgetRange === "Over $100k"}
+                                className={`rounded-2xl border border-gray-200 p-5 flex items-center justify-center text-sm cursor-pointer hover:border-[#25d2be] hover:bg-teal-50 hover:text-[#25d2be] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#25d2be] ${data.budgetRange === "Over $100k" ? "border-[#25d2be] bg-teal-50 text-[#25d2be]" : "bg-white"}`}
                             >
                                 Over $100k
                             </button>
@@ -226,7 +299,10 @@ function page() {
                     <div className='bg-white rounded-2xl p-4 my-4'>
                         <div className='font-bold'>Country</div>
                         <div className='mt-2'>
-                            <Select>
+                            <Select
+                                value={data.country}
+                                onValueChange={(value) => setdata((prev) => ({ ...prev, country: value }))}
+                            >
                                 <SelectTrigger className="rounded-2xl w-full sm:max-w-xs">
                                     <SelectValue className='font-bold' placeholder="Select a country" />
                                 </SelectTrigger>
@@ -247,22 +323,20 @@ function page() {
                         </div>
                     </div>
 
-                    <Link
-                        href="/processing"
-                        className='flex justify-between items-center p-5 shadow-lg bg-white w-full rounded-2xl mt-4'
-                    >
-                        <div className='text-sm text-gray-500 hover:text-gray-700 transition-colors cursor-pointer'>
-                            Save as draft
-                        </div>
+                    <div className='flex justify-between items-center p-5 shadow-lg bg-white w-full rounded-2xl mt-4'>
+                        <span className='text-sm text-gray-500'>
+                            Your idea is saved when you build it
+                        </span>
                         <button
-                            type='button'
-                            className='rounded-xl py-3.5 px-6 sm:px-8 bg-linear-to-br from-[#15ccbd] to-[#17b7d0] flex gap-2 items-center text-white font-semibold hover:opacity-90 active:opacity-80 transition-opacity cursor-pointer'
+                            type='submit'
+                            disabled={submitting}
+                            className='rounded-xl py-3.5 px-6 sm:px-8 bg-linear-to-br from-[#15ccbd] to-[#17b7d0] flex gap-2 items-center text-white font-semibold hover:opacity-90 active:opacity-80 transition-opacity cursor-pointer disabled:opacity-60'
                         >
-                            <p>Build My Business</p>
+                            <p>{submitting ? "Creating..." : "Build My Business"}</p>
                             <p><MdOutlineArrowForward /></p>
                         </button>
-                    </Link>
-                </div>
+                    </div>
+                </form>
 
             </div>
         </div>

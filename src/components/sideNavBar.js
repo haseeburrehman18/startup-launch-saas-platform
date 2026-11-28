@@ -1,143 +1,121 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import {
   RiMenuFold2Line,
   RiMenuFoldLine,
-  RiTaskLine,
-  RiMoneyDollarCircleLine,
-  RiBillLine,
-  RiLayoutLine,
-  RiRocketLine,
   RiPriceTag3Line,
+  RiRocketLine,
+  RiLayoutLine,
 } from "react-icons/ri";
-import { MdOutlineArrowForward, MdOutlineColorLens, MdOutlineDashboard } from "react-icons/md";
-import { TbSpeakerphone, TbUsersGroup } from "react-icons/tb";
+import { MdOutlineColorLens, MdOutlineDashboard } from "react-icons/md";
+import { TbSpeakerphone } from "react-icons/tb";
 import { CgLoadbarSound } from "react-icons/cg";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FiSearch } from "react-icons/fi";
-import { GrAnnounce, GrDocumentText } from "react-icons/gr";
+import { GrDocumentText } from "react-icons/gr";
 import { BiLineChart } from "react-icons/bi";
-import { Separator } from "../components/ui/separator";
 import { IoSettingsOutline } from "react-icons/io5";
 
+const items = [
+  { icon: MdOutlineDashboard, label: "Overview", page: "/app/Overview" },
+  { icon: FiSearch, label: "Idea Validation", page: "/app/IdeaValidation" },
+  { icon: GrDocumentText, label: "Business Plan", page: "/app/Businessplan" },
+  { icon: MdOutlineColorLens, label: "Brand & Design", page: "/app/Brand&Design" },
+  { icon: BiLineChart, label: "Financials", page: "/app/Financials" },
+  { icon: RiLayoutLine, label: "Website", page: "/app/Website" },
+  { icon: TbSpeakerphone, label: "Marketing", page: "/app/Marketing" },
+  { icon: RiRocketLine, label: "Launch Plan", page: "/app/LaunchPlan" },
+  { icon: CgLoadbarSound, label: "Growth & Scaling", page: "/app/Growth&Scaling" },
+];
+
+const secondary = [
+  { icon: RiPriceTag3Line, label: "Pricing", page: "/app/Subscription" },
+  { icon: IoSettingsOutline, label: "Settings", page: "/app/setting" },
+];
+
 function SideNavBar({ setnavOpen, nav }) {
-  const [admin, setadmin] = useState(false);
-
   const path = usePathname();
-  const segment = path.split("/").filter(Boolean);
-  useEffect(() => {
-    if (segment.includes("admin")) {
-      setadmin(true);
-    }
-    setmenu(menu.map((item,idx)=>({
-      ...item,
-      active :item.page== path
-    })))
-    
-  }, [path]);
-  const menulist = [
-    { icon: MdOutlineDashboard, label: "Overview", page: "/admin/Overview" ,active:true},
-    { icon: FiSearch, label: "Idea Validation", page: "/admin/IdeaValidation" ,active:false},
-    { icon: GrDocumentText, label: "Business Plan", page: "/admin/Businessplan",active:false },
-    { icon: MdOutlineColorLens, label: "Brand & Design", page: "/admin/Brand&Design",active:false },
-    { icon: BiLineChart, label: "Financials", page: "/admin/Financials",active:false },
-    { icon: RiLayoutLine, label: "Website", page: "/admin/Website",active:false },
-    { icon: TbSpeakerphone, label: "Marketing", page: "/admin/Marketing",active:false },
-    { icon: RiRocketLine, label: "Launch Plan", page: "/admin/LaunchPlan" ,active:false},
-    { icon: CgLoadbarSound, label: "Growth & Scaling", page: "/admin/Growth&Scaling" ,active:false},
-  ];
 
+  function closeOnMobile() {
+    if (window.innerWidth < 1024) setnavOpen(false);
+  }
 
-  let[menu,setmenu]=useState(menulist)
+  function itemClass(active) {
+    return `flex h-11 items-center gap-3 rounded-xl mx-2 px-3 text-sm font-semibold transition-colors ${
+      nav ? "" : "lg:justify-center lg:px-0"
+    } ${
+      active
+        ? "bg-linear-to-r from-[#15ccbd] to-[#17b7d0] text-white"
+        : "text-gray-600 hover:bg-linear-to-r hover:from-[#15ccbd] hover:to-[#17b7d0] hover:text-white"
+    }`;
+  }
 
+  function renderLink(item) {
+    const active = path === item.page;
+    const Icon = item.icon;
+    return (
+      <Link
+        key={item.page}
+        href={item.page}
+        title={item.label}
+        onClick={closeOnMobile}
+        className={itemClass(active)}
+      >
+        <Icon className="size-5 shrink-0" />
+        {nav && <span className="truncate">{item.label}</span>}
+      </Link>
+    );
+  }
 
-
-
-
-  
   return (
     <aside
-      className={`
-    transition-all duration-500 ease-in-out bg-white border border-gray-200 dark:bg-gray-800 dark:border-gray-700 h-screen overflow-hidden z-50
-    fixed left-0 top-0 flex flex-col
-    lg:sticky lg:top-0
-    ${nav ? "w-[70%] sm:w-[50%] md:w-[40%] lg:w-[16.6%]" : "w-0 lg:w-[5%]"}
-    ${nav ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-  `}
+      className={`fixed inset-y-0 left-0 z-50 flex h-screen flex-col border-r border-gray-200 bg-white transition-all duration-300 dark:border-gray-700 dark:bg-gray-800 lg:sticky lg:top-0 lg:z-30 ${
+        nav
+          ? "w-64 translate-x-0"
+          : "w-64 -translate-x-full lg:w-[4.5rem] lg:translate-x-0"
+      }`}
     >
-      {/* Header — stays fixed at top of sidebar */}
-      <div className="flex justify-between h-18 py-4 px-5 items-center shrink-0">
+      <div
+        className={`flex h-[4.5rem] shrink-0 items-center border-b border-gray-200 dark:border-gray-700 ${
+          nav ? "justify-between px-4" : "justify-center"
+        }`}
+      >
         {nav ? (
           <>
-            <h1 className="text-3xl text-linear-to-r from-[#15ccbd] to-[#17b7d0] font-bold transition-all duration-500 ease-in-out">
+            <Link
+              href="/app/Overview"
+              onClick={closeOnMobile}
+              className="bg-linear-to-r from-[#15ccbd] to-[#17b7d0] bg-clip-text text-2xl font-bold text-transparent"
+            >
               Xorvia
-            </h1>
-            <RiMenuFoldLine
-              className="text-black dark:text-white text-xl cursor-pointer"
+            </Link>
+            <button
+              type="button"
+              aria-label="Collapse sidebar"
+              className="text-black dark:text-white"
               onClick={() => setnavOpen(false)}
-            />
+            >
+              <RiMenuFoldLine className="size-5" />
+            </button>
           </>
         ) : (
-          <RiMenuFold2Line
-            className="text-black dark:text-white text-xl cursor-pointer"
+          <button
+            type="button"
+            aria-label="Expand sidebar"
+            className="text-black dark:text-white"
             onClick={() => setnavOpen(true)}
-          />
+          >
+            <RiMenuFold2Line className="size-5" />
+          </button>
         )}
       </div>
-      <hr className="text-gray-200 my-4 shrink-0"></hr>
 
-      {/* Menu — scrolls internally only if items overflow */}
-      <div className="text-gray-600 dark:text-gray-400 ps-2 pt-2 flex-1 ">
-        {menu.map((m, idx) => (
-          <Link
-            href={m.page}
-            key={idx}
-            className={`flex justify-start gap-4 font-semibold text-lg transition-all duration-200 ease-in h-15 ps-4 pe-4 py-4 items-center hover:bg-linear-to-r from-[#15ccbd] to-[#17b7d0] ${m.active ?"bg-linear-to-r from-[#15ccbd] to-[#17b7d0] border-r-4 text-white":"bg-white border-0"} rounded-xl mr-2 hover:border-r-4 hover:text-white`}
-          >
-            <div className="w-6 flex justify-center">
-              <m.icon className="min-w-6" />
-            </div>
-
-            {nav && (
-              <h2 className="font-sans transition-all duration-500 ease-in-out">
-                {m.label}
-              </h2>
-            )}
-          </Link>
-        ))}
-        <Separator />
-        <Link
-          href={"/admin/Subscription"}
-          className="mt-7 flex justify-start gap-4 font-semibold text-lg transition-all duration-200 ease-in h-15 ps-4 pe-4 py-4 items-center hover:bg-linear-to-r from-[#15ccbd] to-[#17b7d0] rounded-xl mr-2 hover:border-r-4 hover:text-white"
-        >
-          <div className="w-6 flex justify-center">
-            <RiPriceTag3Line className="min-w-6" />
-          </div>
-
-          {nav && (
-            <h2 className="font-sans transition-all duration-500 ease-in-out">
-              Pricing
-            </h2>
-          )}
-        </Link>
-
-        <Link
-          href={"/admin/setting"}
-          className="flex justify-start gap-4 font-semibold text-lg transition-all duration-200 ease-in h-15 ps-4 pe-4 py-4 items-center hover:bg-linear-to-r from-[#15ccbd] to-[#17b7d0] rounded-xl mr-2 hover:border-r-4 hover:text-white"
-        >
-          <div className="w-6 flex justify-center">
-            <IoSettingsOutline className="min-w-6" />
-          </div>
-
-          {nav && (
-            <h2 className="font-sans transition-all duration-500 ease-in-out">
-              Settings
-            </h2>
-          )}
-        </Link>
-        <Separator />
-      </div>
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden py-3">
+        {items.map(renderLink)}
+        <div className="mx-4 my-2 h-px shrink-0 bg-gray-200" />
+        {secondary.map(renderLink)}
+      </nav>
     </aside>
   );
 }

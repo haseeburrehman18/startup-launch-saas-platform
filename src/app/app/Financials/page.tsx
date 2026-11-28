@@ -22,6 +22,8 @@ import Financial_breakevenanalysis from "../../../components/financial_breakeven
 import Fianacial_fundingrequirements from "../../../components/fianacial_fundingrequirements"
 import { MdOutlineMonetizationOn } from "react-icons/md"
 import { GrDeliver } from "react-icons/gr"
+import { downloadText } from "../../../lib/clientActions"
+import { toast } from "sonner"
 export const description = "An interactive bar chart"
 const chartData = [
   { date: "2024-04-01", desktop: 222, mobile: 150 },
@@ -143,7 +145,25 @@ function page() {
     <div className='min-h-screen p-5'>
       <div className='flex items-center justify-end'>
         <div className=''>
-          <button className='flex items-center gap-1.5 py-3 px-6 bg-linear-to-br from-[#15ccbd] to-[#17b7d0] text-white font-semibold rounded-xl border'>
+          <button
+            type="button"
+            onClick={() => {
+              downloadText(
+                "financials.txt",
+                [
+                  "Initial Investment: $75,000",
+                  "Break-Even Point: 18 months",
+                  "Year 1 Revenue: $125,000",
+                  "Year 3 Revenue: $1.2M",
+                  "Delivery Fees: $56,250 (45%)",
+                  "Restaurant Commission: $43,750 (35%)",
+                  "Premium Subscription: $25,000 (20%)",
+                ].join("\n"),
+              )
+              toast.success("Financials exported")
+            }}
+            className='flex items-center gap-1.5 py-3 px-6 bg-linear-to-br from-[#15ccbd] to-[#17b7d0] text-white font-semibold rounded-xl border'
+          >
             <div className='font-bold text-md'>
               <RiDownloadLine />
             </div>
