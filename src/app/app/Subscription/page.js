@@ -45,6 +45,8 @@ function SubscriptionPage() {
     } catch (error) {
       if (error.response?.status === 402) {
         toast.error("Stripe could not complete the upgrade payment. Check your payment method in Billing settings and try again.");
+      } else if (!error.response) {
+        toast.error(`${error.message || "Could not reach the billing API"}. Verify NEXT_PUBLIC_BACKEND_URL in Vercel and confirm the backend is online with HTTPS/CORS enabled.`);
       } else {
         toast.error(apiMessage(error, "Could not update your plan"));
       }

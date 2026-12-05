@@ -4,8 +4,7 @@ import { refreshToken } from "./actions/auth";
 
 const backendUrl =
   process.env.NEXT_PUBLIC_BACKEND_URL ||
-  process.env.BACKEND_URL ||
-  "http://localhost:3000";
+  (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
 
 export const api = axios.create({
   baseURL: backendUrl,
@@ -27,6 +26,14 @@ function getAccessToken() {
 }
 
 api.interceptors.request.use((config) => {
+  if (!backendUrl) {
+    return Promise.reject(
+      new Error(
+        "Backend URL is not configured. Set NEXT_PUBLIC_BACKEND_URL in the Vercel project and redeploy.",
+      ),
+    );
+  }
+
   const accessToken = getAccessToken();
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
