@@ -376,8 +376,6 @@ function Page() {
           </p>
         )}
 
-       
-
         <div className="flex items-center justify-center gap-4 mt-4">
           {[0, 1, 2, 3, 4].map((i) => (
             <span
