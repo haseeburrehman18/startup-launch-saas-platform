@@ -9,22 +9,45 @@ import { apiMessage } from "../../../lib/format";
 import { toast } from "sonner";
 import { formatCurrency } from "../../../lib/format";
 import { useCurrency } from "../../../lib/useCurrency";
+import { beginCheckout, normalizePlan } from "../../../lib/billing";
 
 function SubscriptionPage() {
   const currency = useCurrency();
   const { user, reload } = useStartup();
   const [saving, setSaving] = useState("");
-  const current = user?.plan || "FREE";
+  const current = normalizePlan(user?.plan || "FREE");
+  const planRank = { FREE: 0, PLUS: 1, PRO: 2 };
 
   async function choose(plan) {
-    if (saving || plan === current) return;
+    const target = normalizePlan(plan);
+    if (saving || target === current) return;
+    if ((planRank[target] ?? 0) < (planRank[current] ?? 0)) {
+      toast.error("You can only move to the same or a higher plan.");
+      return;
+    }
     setSaving(plan);
     try {
-      await api.patch("/user", { plan });
-      await reload();
-      toast.success("Plan updated");
+      if (plan === "FREE") {
+        if (current === "FREE") return;
+        const response = await api.post("/billing/portal", {
+          returnUrl: `${window.location.origin}/app/setting?tab=billing`,
+        });
+        if (response.data?.url) window.location.assign(response.data.url);
+        else throw new Error("Stripe did not return a billing link");
+      } else {
+        const result = await beginCheckout(plan);
+        if (result?.updated) {
+          await reload();
+          if (!result.confirmed) throw new Error("Stripe has not confirmed the upgrade.");
+          toast.success("Upgrade paid and confirmed by Stripe");
+        }
+      }
     } catch (error) {
-      toast.error(apiMessage(error, "Could not update your plan"));
+      if (error.response?.status === 402) {
+        toast.error("Stripe could not complete the upgrade payment. Check your payment method in Billing settings and try again.");
+      } else {
+        toast.error(apiMessage(error, "Could not update your plan"));
+      }
     } finally {
       setSaving("");
     }
@@ -41,13 +64,14 @@ function SubscriptionPage() {
           </p>
         </div>
         <div className="mt-20 grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          <Freeplan current={current === "FREE"} onSelect={() => choose("FREE")} price={formatCurrency(0, "USD", currency)} />
+          <Freeplan current={current === "FREE"} locked={planRank.FREE < planRank[current]} onSelect={() => choose("FREE")} price={formatCurrency(0, "USD", currency)} />
           <Starterplan
-            current={current === "STARTER"}
+            current={current === "PLUS"}
+            locked={planRank.PLUS < planRank[current]}
             onSelect={() => choose("STARTER")}
             price={formatCurrency(39, "USD", currency)}
           />
-          <Proplan current={current === "PRO"} onSelect={() => choose("PRO")} price={formatCurrency(99, "USD", currency)} />
+          <Proplan current={current === "PRO"} locked={planRank.PRO < planRank[current]} onSelect={() => choose("PRO")} price={formatCurrency(99, "USD", currency)} />
         </div>
         <h1 className="flex justify-center items-center font-bold  text-[24px] my-10">
           Frequently Asked Questions
@@ -56,36 +80,31 @@ function SubscriptionPage() {
           <div className="rounded-lg p-4 bg-[#ebf0f5]">
             <h1 className="font-bold">Can i switch plans anytime?</h1>
             <p className="font-semibold text-gray-500 text-sm mt-1.5">
-              Yes! You can upgrade, downgrade, or cancel your plan at any time.
-              Changes take effect immediately.
+              Upgrade from this page. Manage billing details or cancel in the Stripe billing portal.
             </p>
           </div>
           <div className="rounded-lg p-4 bg-[#ebf0f5]">
             <h1 className="font-bold">Is there a free trial?</h1>
             <p className="font-semibold text-gray-500 text-sm mt-1.5">
-              Yes, both Starter and Pro plans come with a 14-day free trial. No
-              credit card required.
+              The Free plan is available without payment. Paid plans start after checkout is completed.
             </p>
           </div>
           <div className="rounded-lg p-4 bg-[#ebf0f5]">
             <h1 className="font-bold">What payment method do you accept?</h1>
             <p className="font-semibold text-gray-500 text-sm mt-1.5">
-              We accept all major credit cards, PayPal, and bank transfers for
-              annual plans.
+              Available payment methods are shown in Stripe Checkout and depend on your location.
             </p>
           </div>
           <div className="rounded-lg p-4 bg-[#ebf0f5]">
             <h1 className="font-bold">Can i get a refund?</h1>
             <p className="font-semibold text-gray-500 text-sm mt-1.5">
-              Yes, we offer a 30-day money-back guarantee if you&apos;re not
-              satisfied with the platform.
+              Contact support if you need help with a billing issue.
             </p>
           </div>
           <div className="rounded-lg p-4 bg-[#ebf0f5]">
             <h1 className="font-bold">Do you offers discount for annual plans?</h1>
             <p className="font-semibold text-gray-500 text-sm mt-1.5">
-              Yes! Save 20% when you pay annually. Contact us for custom
-              enterprise pricing.
+              Paid subscriptions are billed monthly.
             </p>
           </div>
         </div>
@@ -100,7 +119,7 @@ function SubscriptionPage() {
           className="px-5 py-2 rounded-lg bg-white font-semibold text-[#21A09B] text-md mt-5 shadow-lg"
           onClick={() => choose("STARTER")}
         >
-          Start Free Trial
+          Choose Starter
         </button>
       </div>
     </div>

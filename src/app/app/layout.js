@@ -2,7 +2,13 @@
 import { useEffect, useState } from "react";
 import SideNavBar from "@/components/sideNavBar";
 import TopNavbar from "@/components/topNavbar";
-import { StartupProvider } from "@/components/StartupProvider";
+import { StartupProvider, StartupRequiredBanner, useStartup } from "@/components/StartupProvider";
+import PageLoader from "@/components/PageLoader";
+
+function AppPageContent({ children }) {
+  const { loading } = useStartup();
+  return loading ? <PageLoader label="Loading your workspace..." /> : children;
+}
 
 export default function AdminLayout({ children }) {
   const [nav, setnavOpen] = useState(false);
@@ -27,7 +33,10 @@ export default function AdminLayout({ children }) {
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <TopNavbar tooglenav={() => setnavOpen((open) => !open)} />
-          <main className="min-w-0 flex-1">{children}</main>
+          <StartupRequiredBanner />
+          <main className="min-w-0 flex-1">
+            <AppPageContent>{children}</AppPageContent>
+          </main>
         </div>
       </div>
     </StartupProvider>

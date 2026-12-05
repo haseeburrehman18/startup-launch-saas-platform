@@ -1,5 +1,5 @@
 "use client"
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { BiLineChart } from 'react-icons/bi'
 import { FaRegClock } from 'react-icons/fa'
 import { FiSearch } from 'react-icons/fi'
@@ -28,6 +28,31 @@ function page() {
 
     let router=useRouter();
     const [submitting, setSubmitting] = useState(false)
+    const [usage, setUsage] = useState({ loading: true, error: false, plan: "FREE", projectLimit: 1, projectCount: 0 });
+
+    useEffect(() => {
+        let active = true;
+        Promise.all([api.get("/user"), api.get("/startup")])
+            .then(([profileResponse, startupsResponse]) => {
+                if (!active) return;
+                const profile = profileResponse.data || {};
+                const plan = profile.plan || "FREE";
+                const defaultLimit = plan === "FREE" ? 1 : ["PLUS", "STARTER"].includes(plan) ? 5 : 20;
+                setUsage({
+                    loading: false,
+                    error: false,
+                    plan,
+                    projectLimit: Number(profile.projectLimit) || defaultLimit,
+                    projectCount: Array.isArray(startupsResponse.data) ? startupsResponse.data.length : 0,
+                });
+            })
+            .catch(() => {
+                if (active) setUsage((current) => ({ ...current, loading: false, error: true }));
+            });
+        return () => { active = false; };
+    }, []);
+
+    const atProjectLimit = !usage.loading && !usage.error && usage.projectCount >= usage.projectLimit;
     let intialData={
   name:"",
   description: "",
@@ -48,6 +73,14 @@ let handleChange=(e)=>{
 
 let handleSubmit=async(event)=>{
     event.preventDefault()
+    if (usage.loading) {
+        toast.error("Checking your project allowance. Please try again in a moment.")
+        return
+    }
+    if (atProjectLimit) {
+        toast.error(`Your ${usage.plan} plan allows ${usage.projectLimit} project${usage.projectLimit === 1 ? "" : "s"}. Upgrade to create more.`)
+        return
+    }
     if (!data.name || !data.description || !data.industry || !data.targetMarket || !data.budgetRange || !data.country) {
         toast.error("Fill in every field before building")
         return
@@ -189,6 +222,10 @@ try {
                     <p className='text-sm font-semibold text-gray-500 mt-3'>
                         Share your vision and we'll help you build a complete business plan
                     </p>
+                    <div className="mt-4 rounded-xl border border-teal-100 bg-teal-50 p-4 text-sm text-slate-700">
+                        {usage.loading ? "Checking your project allowance..." : usage.error ? "Project limits are enforced when you create a project." : `${usage.plan} plan: ${usage.projectCount} of ${usage.projectLimit} projects used.`}
+                        {atProjectLimit && <div className="mt-2"><Link href="/app/Subscription" className="font-semibold text-teal-700 underline">Upgrade your plan to create another project</Link></div>}
+                    </div>
 
                     <div className='bg-white rounded-2xl p-4 mt-4'>
                         <div className='font-bold'>Startup Idea Name</div>
@@ -329,7 +366,7 @@ try {
                         </span>
                         <button
                             type='submit'
-                            disabled={submitting}
+                            disabled={submitting || usage.loading || atProjectLimit}
                             className='rounded-xl py-3.5 px-6 sm:px-8 bg-linear-to-br from-[#15ccbd] to-[#17b7d0] flex gap-2 items-center text-white font-semibold hover:opacity-90 active:opacity-80 transition-opacity cursor-pointer disabled:opacity-60'
                         >
                             <p>{submitting ? "Creating..." : "Build My Business"}</p>
