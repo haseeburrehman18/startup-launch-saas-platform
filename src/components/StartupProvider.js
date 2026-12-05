@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import Link from "next/link";
+import PageLoader from "./PageLoader";
 import { api } from "../lib/api";
 import { ACTIVE_STARTUP_KEY, apiMessage } from "../lib/format";
 
@@ -100,17 +102,35 @@ export function useStartup() {
 export function StartupGate({ children }) {
   const value = useStartup();
   if (value.loading) {
-    return <div className="p-6 text-sm text-gray-500">Loading your startup...</div>;
+    return <PageLoader label="Loading your startup..." />;
   }
   if (value.error) {
     return <div className="p-6 text-sm text-red-600">{value.error}</div>;
   }
   if (!value.startup) {
     return (
-      <div className="p-6 text-sm text-gray-500">
-        Create a startup to see these details.
+      <div className="m-5 rounded-2xl border border-teal-100 bg-white p-8 text-center shadow-sm">
+        <h2 className="text-lg font-bold text-slate-900">Create a startup to get started</h2>
+        <p className="mt-2 text-sm text-gray-500">Your startup workspace and planning tools will appear here.</p>
+        <Link href="/main" className="mt-5 inline-flex rounded-lg bg-teal-600 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-700">
+          Create your startup
+        </Link>
       </div>
     );
   }
   return typeof children === "function" ? children(value) : children;
+}
+
+export function StartupRequiredBanner() {
+  const { startups, loading, error } = useStartup();
+  if (loading || error || startups.length > 0) return null;
+
+  return (
+    <div className="flex flex-col gap-3 border-b border-teal-100 bg-teal-50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-slate-700">Create your startup to unlock the workspace tools.</p>
+      <Link href="/main" className="inline-flex w-fit rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">
+        Create startup
+      </Link>
+    </div>
+  );
 }

@@ -10,10 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import React, { useState } from "react";
-import { FaDownload } from "react-icons/fa6";
 import { RiDownloadLine, RiRefreshLine } from "react-icons/ri";
 import { IoCheckmarkCircle } from "react-icons/io5";
-import { FiEdit3 } from "react-icons/fi";
 import { RiLeafLine } from "react-icons/ri";
 import { GoShieldCheck } from "react-icons/go";
 import { IoFlashOutline } from "react-icons/io5";
@@ -24,6 +22,7 @@ import { apiMessage } from "@/lib/format";
 import { copyText, downloadText } from "@/lib/clientActions";
 import { generateStartup } from "@/lib/actions/auth";
 import { toast } from "sonner";
+import Link from "next/link";
 
 const voiceIcons = [
   { icon: <RiLeafLine />, color: "from-green-500" },
@@ -32,8 +31,9 @@ const voiceIcons = [
   { icon: <FaRegHeart />, color: "from-pink-500" },
 ];
 
-function BrandPage({ startup, reload }) {
+function BrandPage({ startup, reload, user }) {
   const brand = startup.brand;
+  const canGenerateLogo = user?.features?.logoGeneration === true;
   const options = brand?.nameOptions || [];
   const [selected, setSelected] = useState(brand?.selectedName || options[0]?.name);
   const [busy, setBusy] = useState("");
@@ -49,6 +49,7 @@ function BrandPage({ startup, reload }) {
   }
 
   async function regenerate(label) {
+    if (label === "logo" && !canGenerateLogo) return;
     setBusy(label);
     const result = await generateStartup(startup.id, "brand");
     setBusy("");
@@ -74,30 +75,14 @@ function BrandPage({ startup, reload }) {
       `Dark: ${brand.colorDark || ""}`,
       `Light: ${brand.colorLight || ""}`,
       `Voice: ${(brand.voiceTags || []).join(", ")}`,
-      `Light logo: ${brand.logoLightUrl || ""}`,
-      `Dark logo: ${brand.logoDarkUrl || ""}`,
+      ...(canGenerateLogo ? [
+        `Light logo: ${brand.logoLightUrl || ""}`,
+        `Dark logo: ${brand.logoDarkUrl || ""}`,
+      ] : []),
       ...(options || []).map((item) => `${item.name}: ${item.tagline || ""}`),
     ];
     downloadText("brand-kit.txt", lines.filter(Boolean).join("\n"));
     toast.success("Brand kit downloaded");
-  }
-
-  async function customize() {
-    const summary = [
-      selected || brand?.selectedName,
-      brand?.fontFamily,
-      brand?.colorPrimary,
-      brand?.colorSecondary,
-      brand?.colorAccent,
-    ]
-      .filter(Boolean)
-      .join("\n");
-    if (!summary) {
-      toast.error("Generate a brand before customizing it");
-      return;
-    }
-    await copyText(summary);
-    toast.success("Brand details copied");
   }
 
   const brandname = options.map((item) => ({
@@ -178,47 +163,20 @@ function BrandPage({ startup, reload }) {
             Logo Design
           </CardTitle>
         </CardHeader>
-        <CardContent className={"grid  sm:grid-cols-2 gap-4 "}>
-          <Card className={`p-6 bg-linear-to-br from-gray-50 to-white    `}>
-            <CardHeader>
-              <CardTitle className={"text-xl font-bold text-gray-900 mb-2 "}>
-                Light Background
-              </CardTitle>
-            </CardHeader>
-
-            <CardContent>
-                      <div className="rounded-xl p-6 sm:p-12 shadow-inner bg-white flex justify-center items-center">           
-         <img src={brand?.logoLightUrl || "/images/light-Logo.jpg"}  className="max-h-48 max-w-full object-contain"></img>
-
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card
-            className={`p-6 bg-linear-to-br from-gray-800 to-gray-900   `}
-          >
-            <CardHeader>
-              <CardTitle className={"text-xl font-semibold text-white mb-2 "}>
-                Dark Background
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-<div className="rounded-xl p-6 sm:p-12 shadow-inner bg-gray-900 flex justify-center items-center">         <img src={brand?.logoDarkUrl || "/images/dark-logo.jpg"}  className="max-h-48 max-w-full object-contain"></img>
-              </div>
-            </CardContent>
-          </Card>
+        <CardContent>
+          {canGenerateLogo ? (
+            <p className="rounded-xl bg-slate-50 p-5 text-sm text-slate-600">
+              Logo generation is included in your plan. This module is planned and isn’t available yet.
+            </p>
+          ) : (
+            <div className="rounded-xl bg-teal-50 p-5">
+              <p className="text-sm text-slate-700">Logo generation is available on Plus and Pro plans.</p>
+              <Link href="/app/Subscription" className="mt-3 inline-flex rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700">
+                Upgrade to unlock
+              </Link>
+            </div>
+          )}
         </CardContent>
-        <CardFooter className={"border-0 bg-white gap-5 flex-wrap"}>
-          <button type="button" disabled={Boolean(busy)} onClick={() => regenerate("logo")} className="text-gray-900 px-4 py-2 font-medium transition-all ease-in-out cursor-pointer flex justify-between items-center gap-2 bg-gray-100 hover:bg-gray-200 rounded-lg">
-            <RiRefreshLine />
-            {busy === "logo" ? "Regenerating..." : "Regenerate Logo"}
-          </button>
-
-          <button type="button" onClick={customize} className="text-gray-900 px-4 py-2 font-medium transition-all ease-in-out cursor-pointer flex justify-between items-center gap-2 bg-gray-100 hover:bg-gray-200 rounded-lg">
-            <FiEdit3 />
-            Customize
-          </button>
-        </CardFooter>
       </Card>
 
       <Card className={"mt-4 mb-6 p-6 rounded-2xl"}>
@@ -328,7 +286,7 @@ function BrandPage({ startup, reload }) {
 export default function Page() {
   return (
     <StartupGate>
-      {({ startup, reload }) => <BrandPage startup={startup} reload={reload} />}
+      {({ startup, reload, user }) => <BrandPage startup={startup} reload={reload} user={user} />}
     </StartupGate>
   );
 }

@@ -9,6 +9,7 @@ import { signup } from "../lib/actions/auth"
 import { api } from "../lib/api"
 import { apiMessage, formatCurrency } from "../lib/format"
 import { useCurrency } from "../lib/useCurrency"
+import { beginCheckout } from "../lib/billing"
 
 const ACCOUNT_PLANS = [
   { code: "FREE", name: "Free", price: 0, description: "Explore the platform" },
@@ -598,8 +599,11 @@ export default function SignupPage() {
     if (savingPlan) return
     setSavingPlan(true)
     try {
-      await api.patch("/user", { plan: selectedPlan })
-      router.push("/main")
+      if (selectedPlan === "FREE") {
+        router.push("/main")
+      } else {
+        await beginCheckout(selectedPlan)
+      }
     } catch (error) {
       toast.error(apiMessage(error, "Could not save your plan"))
     } finally {
@@ -709,7 +713,7 @@ export default function SignupPage() {
                       data-currency={currency}
                       className="mt-6 w-full rounded-xl bg-teal-600 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {savingPlan ? "Saving plan..." : `Continue with ${ACCOUNT_PLANS.find((plan) => plan.code === selectedPlan)?.name}`}
+                      {savingPlan ? (selectedPlan === "FREE" ? "Continuing..." : "Opening secure checkout...") : `${selectedPlan === "FREE" ? "Continue with" : "Pay for"} ${ACCOUNT_PLANS.find((plan) => plan.code === selectedPlan)?.name}`}
                     </button>
                   </div>
                 </div>
@@ -928,4 +932,4 @@ export default function SignupPage() {
       </main>
     </>
   )
-} 
+}

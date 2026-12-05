@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { api } from "../../../lib/api";
 import { apiMessage, formatCurrency, formatFinancialValue } from "../../../lib/format";
 import { useStartup } from "../../../components/StartupProvider";
 import { toast } from "sonner";
 import { useCurrency } from "../../../lib/useCurrency";
+import PageLoader from "../../../components/PageLoader";
 import {
   CartesianGrid,
   Line,
@@ -45,7 +47,7 @@ function getErrorStatus(error: unknown) {
 
 function FinancialsPage() {
   const currency = useCurrency();
-  const { startup } = useStartup() as { startup: StartupInfo };
+  const { startup, loading: startupLoading } = useStartup() as { startup: StartupInfo; loading: boolean };
   const [plan, setPlan] = React.useState<FinancialPlan | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [generating, setGenerating] = React.useState(false);
@@ -108,12 +110,22 @@ function FinancialsPage() {
     }
   }
 
+  if (startupLoading) {
+    return <PageLoader label="Loading your startup..." />;
+  }
+
   if (!startup) {
-    return <div className="p-6 text-sm text-gray-500">Create a startup to see its financial plan.</div>;
+    return (
+      <section className="m-5 rounded-2xl border border-teal-100 bg-white p-8 text-center shadow-sm">
+        <h1 className="text-xl font-bold text-slate-900">Create a startup to build financials</h1>
+        <p className="mt-2 text-sm text-gray-500">Your financial plan will be available as soon as you create a startup.</p>
+        <Link href="/main" className="mt-5 inline-flex rounded-lg bg-teal-600 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-700">Create your startup</Link>
+      </section>
+    );
   }
 
   if (loading) {
-    return <div className="p-6 text-sm text-gray-500">Loading financial plan...</div>;
+    return <PageLoader label="Loading financial plan..." />;
   }
 
   if (error && !plan) {

@@ -1,7 +1,6 @@
 "use client";
 import React, { useState } from "react";
 import { GoCreditCard } from "react-icons/go";
-import { RiDownloadLine } from "react-icons/ri";
 import Link from "next/link";
 import { useStartup } from "./StartupProvider";
 import { api } from "../lib/api";
@@ -12,13 +11,14 @@ import { useCurrency } from "../lib/useCurrency";
 
 const PLAN_COPY = {
   FREE: { name: "Free Plan", price: 0 },
+  PLUS: { name: "Starter Plan", price: 39 },
   STARTER: { name: "Starter Plan", price: 39 },
   PRO: { name: "Pro Plan", price: 99 },
 };
 
 function Settingbilling() {
   const currency = useCurrency();
-  const { user, reload } = useStartup();
+  const { user } = useStartup();
   const [saving, setSaving] = useState(false);
   const plan = PLAN_COPY[user?.plan] || PLAN_COPY.FREE;
 
@@ -26,9 +26,11 @@ function Settingbilling() {
     if (user?.plan === "FREE" || saving) return;
     setSaving(true);
     try {
-      await api.patch("/user", { plan: "FREE" });
-      await reload();
-      toast.success("Subscription cancelled");
+      const response = await api.post("/billing/portal", {
+        returnUrl: `${window.location.origin}/app/setting?tab=billing`,
+      });
+      if (!response.data?.url) throw new Error("Stripe did not return a billing link");
+      window.location.assign(response.data.url);
     } catch (error) {
       toast.error(apiMessage(error, "Could not cancel the subscription"));
     } finally {
@@ -69,9 +71,10 @@ function Settingbilling() {
                   </Link>
                   <button
                     onClick={cancel}
-                    className="border rounded-md font-semibold py-2 px-3 text-sm text-[#424649] bg-white"
+                    disabled={saving || user?.plan === "FREE"}
+                    className="border rounded-md font-semibold py-2 px-3 text-sm text-[#424649] bg-white disabled:opacity-50"
                   >
-                    Cancel Subscription
+                    {saving ? "Opening..." : "Manage Subscription"}
                   </button>
                 </div>
               </div>
@@ -84,16 +87,12 @@ function Settingbilling() {
                     <GoCreditCard />
                   </span>
                   <div className="">
-                    <p className="text-sm font-bold text-nowrap">
-                      4545 3535 5353 3535
-                    </p>
-                    <p className="text-sm font-semibold text-gray-400">
-                      Expires 12/25
-                    </p>
+                    <p className="text-sm font-bold text-nowrap">Payment details managed by Stripe</p>
+                    <p className="text-sm font-semibold text-gray-400">{user?.stripeSubscriptionStatus || "No active subscription"}{user?.subscriptionCurrentPeriodEnd ? ` · Renews ${new Date(user.subscriptionCurrentPeriodEnd).toLocaleDateString()}` : ""}</p>
                   </div>
                 </div>
                 <div>
-                  <button className="text-[#434f65] font-semibold rounded-sm sm:flex-row py-1.5 px-2.5 bg-[#F3F4F6] mb-1 text-sm">
+                  <button onClick={cancel} disabled={saving || user?.plan === "FREE"} className="text-[#434f65] font-semibold rounded-sm sm:flex-row py-1.5 px-2.5 bg-[#F3F4F6] mb-1 text-sm disabled:opacity-50">
                     Update
                   </button>
                 </div>
@@ -101,47 +100,9 @@ function Settingbilling() {
             </div>
             <div>
               <h1 className="font-bold my-4">Billing History</h1>
-              <div className="flex justify-between items-center p-3 rounded-2xl bg-[#f4f7fa]">
-                <div>
-                  <h1 className="font-bold">Jan 1, 2024</h1>
-                  <p className="text-sm text-gray-400 font-semibold">{formatCurrency(49, "USD", currency)}</p>
-                </div>
-                <div className="flex gap-3 items-center">
-                  <p className="text-sm rounded-md py-1 px-1.5 text-[#15814C] font-semibold bg-[#F0FDF4]">
-                    Paid
-                  </p>
-                  <p className="text-[#15814C]">
-                    <RiDownloadLine />
-                  </p>
-                </div>
-              </div>
-              <div className="flex justify-between items-center p-3 rounded-2xl bg-[#f3f6f9] my-4">
-                <div>
-                  <h1 className="font-bold">Dec 1, 2023</h1>
-                  <p className="text-sm text-gray-400 font-semibold">{formatCurrency(49, "USD", currency)}</p>
-                </div>
-                <div className="flex gap-3 items-center">
-                  <p className="text-sm rounded-md py-1 px-1.5 text-[#15814C] font-semibold bg-[#F0FDF4]">
-                    Paid
-                  </p>
-                  <p className="text-[#15814C]">
-                    <RiDownloadLine />
-                  </p>
-                </div>
-              </div>
-              <div className="flex justify-between items-center p-3 rounded-2xl bg-[#f3f6f9]">
-                <div>
-                  <h1 className="font-bold">Feb 1, 2025</h1>
-                  <p className="text-sm text-gray-400 font-semibold">{formatCurrency(49, "USD", currency)}</p>
-                </div>
-                <div className="flex gap-3 items-center">
-                  <p className="text-sm rounded-md py-1 px-1.5 text-[#15814C] font-semibold bg-[#F0FDF4]">
-                    Paid
-                  </p>
-                  <p className="text-[#15814C]">
-                    <RiDownloadLine />
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-4 rounded-2xl bg-[#f4f7fa] p-4">
+                <p className="text-sm text-gray-600">Invoices and receipts are available in your Stripe billing portal.</p>
+                <button onClick={cancel} disabled={saving || user?.plan === "FREE"} className="shrink-0 rounded-md bg-white px-3 py-2 text-sm font-semibold text-[#434f65] disabled:opacity-50">View invoices</button>
               </div>
             </div>
           </div>

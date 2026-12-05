@@ -1,14 +1,13 @@
 
 import React, { Suspense } from 'react'
 import SettingContent from '../../../components/SettingContent'
+import PageLoader from '../../../components/PageLoader'
 
 export default function SettingPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-5 min-h-screen">
-          Loading settings...
-        </div>
+        <PageLoader label="Loading settings..." />
       }
     >
       <SettingContent />
